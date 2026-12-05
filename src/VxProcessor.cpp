@@ -14,8 +14,9 @@
 #include <unistd.h>
 #endif
 
-#include "VxMath.h"
-
+// System intrinsic headers come before VxMath.h: in a universal macOS build the
+// x86_64 slice still uses the SIMDe provider chosen for arm64, and SIMDe's
+// native aliases would rename declarations that follow them.
 #if defined(__i386__) || defined(__x86_64__) || defined(_M_IX86) || defined(_M_X64)
 #define VX_HAS_X86_CPUID 1
 #else
@@ -28,6 +29,8 @@
 #elif VX_HAS_X86_CPUID && defined(_MSC_VER)
 #include <intrin.h>
 #endif
+
+#include "VxMath.h"
 
 // Global variables
 float g_MSecondsPerCycle;
