@@ -461,6 +461,7 @@ if (VXMATH_INSTALL)
             EXPORT VxMathTargets
             RUNTIME DESTINATION Bin COMPONENT Runtime
             LIBRARY DESTINATION Bin COMPONENT Runtime
+                    NAMELINK_COMPONENT Development
             ARCHIVE DESTINATION lib COMPONENT Development
     )
 
