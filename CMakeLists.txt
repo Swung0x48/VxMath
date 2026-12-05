@@ -1,7 +1,7 @@
 # =============================================================================
 # VxMath - Virtools Math Library
 # =============================================================================
-cmake_minimum_required(VERSION 3.19)
+cmake_minimum_required(VERSION 3.25)
 
 project(VxMath
         VERSION 0.1.0

@@ -31,7 +31,7 @@ cmake --build --preset macos-arm64-runtime-release
 
 Requirements:
 
-- CMake 3.16+
+- CMake 3.25+
 - A C/C++ toolchain
 - SDL3 discoverable with `find_package(SDL3 CONFIG)`
 - Initialized recursive submodules for SIMDe and stb

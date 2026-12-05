@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.19)
+cmake_minimum_required(VERSION 3.25)
 
 file(MAKE_DIRECTORY "${TEST_ROOT}/source" "${TEST_ROOT}/fonts")
 include("${FONT_MODULE}")
@@ -7,7 +7,7 @@ vx_prepare_font_assets(_directory _files)
 file(COPY ${_files} DESTINATION "${TEST_ROOT}/fonts")
 file(WRITE "${TEST_ROOT}/fonts/unrelated.txt" "Must not be deployed")
 file(WRITE "${TEST_ROOT}/source/CMakeLists.txt" "
-cmake_minimum_required(VERSION 3.19)
+cmake_minimum_required(VERSION 3.25)
 project(FontAssets NONE)
 include(\"${FONT_MODULE}\")
 vx_prepare_font_assets(font_directory font_files)
@@ -60,7 +60,7 @@ if (WIN32)
 endif ()
 file(WRITE "${TEST_ROOT}/download-manifest.json" "{\"font.ttf\": {\"url\": \"${payload_url}\", \"sha256\": \"${payload_hash}\"}}")
 file(WRITE "${TEST_ROOT}/download-source/CMakeLists.txt" [=[
-cmake_minimum_required(VERSION 3.19)
+cmake_minimum_required(VERSION 3.25)
 project(FontDownload NONE)
 include("${FONT_MODULE}")
 set_property(GLOBAL PROPERTY VXMATH_FONT_MANIFEST "${TEST_ROOT}/download-manifest.json")
