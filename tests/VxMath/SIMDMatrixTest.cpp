@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 #include <cmath>
-#include <vector>
+
 
 #include "VxSIMD.h"
 #include "SIMDTestCommon.h"

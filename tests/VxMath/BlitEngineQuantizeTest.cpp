@@ -13,8 +13,8 @@
  * quality may be lower than median-cut algorithms.
  */
 
+#include "XSortedArray.h"
 #include "BlitEngineTestHelpers.h"
-#include <set>
 #include <algorithm>
 
 using namespace BlitEngineTest;
@@ -38,13 +38,13 @@ protected:
     // Count unique colors in palette (assumes 4 bytes per entry = XDWORD)
     int CountUniquePaletteColors(const XBYTE* palette, int maxColors) {
         const XDWORD* paletteDW = reinterpret_cast<const XDWORD*>(palette);
-        std::set<XDWORD> unique;
+        XSortedSet<XDWORD> unique;
         for (int i = 0; i < maxColors; ++i) {
             if (paletteDW[i] != 0 || i == 0) { // Include zero if it's first
-                unique.insert(paletteDW[i] & 0x00FFFFFF); // Ignore alpha
+                unique.Insert(paletteDW[i] & 0x00FFFFFF); // Ignore alpha
             }
         }
-        return static_cast<int>(unique.size());
+        return static_cast<int>(unique.Size());
     }
     
     // Check if all pixels use valid palette indices
@@ -146,11 +146,11 @@ TEST_F(QuantizeTest, TwoColors_TwoPaletteEntries) {
     ImageWriter::SaveFromDesc("quantize_twocolors", dst, "Quantize");
     
     // Should have exactly 2 distinct indices used
-    std::set<XBYTE> usedIndices;
+    XSortedSet<XBYTE> usedIndices;
     for (int i = 0; i < width * height; ++i) {
-        usedIndices.insert(dstBuffer[i]);
+        usedIndices.Insert(dstBuffer[i]);
     }
-    EXPECT_EQ(2, usedIndices.size()) << "Should use exactly 2 palette indices";
+    EXPECT_EQ(2, usedIndices.Size()) << "Should use exactly 2 palette indices";
 }
 
 TEST_F(QuantizeTest, ColorBars_MultiplePaletteEntries) {
@@ -169,11 +169,11 @@ TEST_F(QuantizeTest, ColorBars_MultiplePaletteEntries) {
     ImageWriter::SaveFromDesc("quantize_colorbars", dst, "Quantize");
     
     // Color bars have 8 colors
-    std::set<XBYTE> usedIndices;
+    XSortedSet<XBYTE> usedIndices;
     for (int i = 0; i < width * height; ++i) {
-        usedIndices.insert(dstBuffer[i]);
+        usedIndices.Insert(dstBuffer[i]);
     }
-    EXPECT_GE(usedIndices.size(), 6) << "Should use multiple palette indices for color bars";
+    EXPECT_GE(usedIndices.Size(), 6) << "Should use multiple palette indices for color bars";
 }
 
 TEST_F(QuantizeTest, Gradient_CreatesMultipleEntries) {
@@ -192,11 +192,11 @@ TEST_F(QuantizeTest, Gradient_CreatesMultipleEntries) {
     ImageWriter::SaveFromDesc("quantize_gradient", dst, "Quantize");
     
     // Gradient should use many palette entries
-    std::set<XBYTE> usedIndices;
+    XSortedSet<XBYTE> usedIndices;
     for (int i = 0; i < width * height; ++i) {
-        usedIndices.insert(dstBuffer[i]);
+        usedIndices.Insert(dstBuffer[i]);
     }
-    EXPECT_GT(usedIndices.size(), 20) << "Gradient should use many palette colors";
+    EXPECT_GT(usedIndices.Size(), 20) << "Gradient should use many palette colors";
 }
 
 //==============================================================================
@@ -305,11 +305,11 @@ TEST_F(QuantizeTest, From24BitRGB) {
     EXPECT_TRUE(result);
     
     // All indices should be same
-    std::set<XBYTE> usedIndices;
+    XSortedSet<XBYTE> usedIndices;
     for (int i = 0; i < width * height; ++i) {
-        usedIndices.insert(dstBuffer[i]);
+        usedIndices.Insert(dstBuffer[i]);
     }
-    EXPECT_EQ(1, usedIndices.size());
+    EXPECT_EQ(1, usedIndices.Size());
 }
 
 TEST_F(QuantizeTest, FromRGB32_NoAlpha) {
@@ -386,11 +386,11 @@ TEST_F(QuantizeTest, Reconstruction_ColorBars) {
     ImageWriter::SaveFromDesc("quantize_reconstruction_colorbars", paletted, "Quantize");
     
     // Verify multiple distinct indices are used
-    std::set<XBYTE> usedIndices;
+    XSortedSet<XBYTE> usedIndices;
     for (int i = 0; i < width * height; ++i) {
-        usedIndices.insert(palettedBuffer[i]);
+        usedIndices.Insert(palettedBuffer[i]);
     }
-    EXPECT_GE(usedIndices.size(), 6) << "Color bars should produce multiple palette entries";
+    EXPECT_GE(usedIndices.Size(), 6) << "Color bars should produce multiple palette entries";
     
     // Verify the first few pixels map to good palette colors
     const XDWORD* paletteColors = reinterpret_cast<const XDWORD*>(palette.Data());
@@ -471,11 +471,11 @@ TEST_F(QuantizeTest, AllSameColor_256Pixels) {
     ImageWriter::SaveFromDesc("quantize_allsamecolor_256pixels", dst, "Quantize");
     
     // Should all be same index
-    std::set<XBYTE> usedIndices;
+    XSortedSet<XBYTE> usedIndices;
     for (int i = 0; i < width * height; ++i) {
-        usedIndices.insert(dstBuffer[i]);
+        usedIndices.Insert(dstBuffer[i]);
     }
-    EXPECT_EQ(1, usedIndices.size());
+    EXPECT_EQ(1, usedIndices.Size());
 }
 
 TEST_F(QuantizeTest, MaximumColors_256Unique) {

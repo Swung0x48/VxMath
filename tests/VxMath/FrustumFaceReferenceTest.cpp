@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -120,7 +121,7 @@ static FFaceSamples FFaceHelperDataset(FFacePlaneFn fn) {
 }
 #ifndef VX_FRUSTUM_FACE_NATIVE_PROBE
 static void FFaceCheck(FFaceSamples s) {
-    EXPECT_EQ(s.errors,0);::testing::Test::RecordProperty("samples",s.samples);::testing::Test::RecordProperty("digest",std::to_string(s.digest));
+    EXPECT_EQ(s.errors,0);::testing::Test::RecordProperty("samples",s.samples);::testing::Test::RecordProperty("digest",XNumberText(s.digest).CStr());
 #if defined(VX_SIMD_SSE2)
     ::testing::Test::RecordProperty("compiled_sse2",1);
 #else

@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstdio>
@@ -189,7 +190,7 @@ static PSResults PSFootprints(PSBox plain, PSMatrixBox transformed, PSSolve solv
 }
 #endif
 #ifndef VX_PLANE_SYSTEM_NATIVE_PROBE
-static void PSCheck(PSResults r) { EXPECT_EQ(r.errors, 0); ::testing::Test::RecordProperty("samples", r.samples); ::testing::Test::RecordProperty("digest", std::to_string(r.digest)); }
+static void PSCheck(PSResults r) { EXPECT_EQ(r.errors, 0); ::testing::Test::RecordProperty("samples", r.samples); ::testing::Test::RecordProperty("digest", XNumberText(r.digest).CStr()); }
 TEST(PlaneSystemReference, ScalarAabbEightCornersAndTangency) { PSCheck(PSBoxes(BoxPlaneScalarCore, nullptr)); }
 TEST(PlaneSystemReference, ScalarAffineBoxEightCornersIncludingShearAndCollapsedAxes) { PSCheck(PSBoxes(nullptr, BoxPlaneMatrixScalarCore)); }
 TEST(PlaneSystemReference, ScalarFiniteWideBoxes) { PSCheck(PSWideBoxes(BoxPlaneScalarCore, BoxPlaneMatrixScalarCore)); }

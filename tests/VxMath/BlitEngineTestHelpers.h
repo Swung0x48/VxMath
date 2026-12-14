@@ -9,6 +9,8 @@
 #ifndef BLITENGINE_TEST_HELPERS_H
 #define BLITENGINE_TEST_HELPERS_H
 
+#include "XBuffer.h"
+#include "XText.h"
 #include "VxMath.h"
 #include "VxImageDescEx.h"
 #include "VxMathDefines.h"
@@ -26,12 +28,10 @@
 #endif
 
 #include <gtest/gtest.h>
-#include <vector>
 #include <cmath>
 #include <algorithm>
 #include <memory>
 #include <functional>
-#include <string>
 #include <cstdio>
 
 // Platform-specific includes for directory creation
@@ -53,9 +53,9 @@ namespace BlitEngineTest {
  * @brief Creates the test output directory if it doesn't exist.
  * @return The path to the output directory.
  */
-inline std::string GetTestOutputDir() {
-    std::string dir = "test_output";
-    MKDIR(dir.c_str());
+inline XText GetTestOutputDir() {
+    XText dir = "test_output";
+    MKDIR(dir.CStr());
     return dir;
 }
 
@@ -73,13 +73,13 @@ public:
      * @param testName Optional test name to prefix the filename.
      * @return true if successful.
      */
-    static bool SavePNG32(const std::string& filename, const XBYTE* data, 
-                          int width, int height, const std::string& testName = "") {
-        std::string dir = GetTestOutputDir();
-        std::string fullPath = dir + "/" + (testName.empty() ? "" : testName + "_") + filename + ".png";
+    static bool SavePNG32(const XText& filename, const XBYTE* data,
+                          int width, int height, const XText& testName = "") {
+        XText dir = GetTestOutputDir();
+        XText fullPath = dir + "/" + (testName.IsEmpty() ? "" : testName + "_") + filename + ".png";
         
         // Convert ARGB to RGBA for stb_image_write
-        std::vector<XBYTE> rgba(width * height * 4);
+        XBuffer<XBYTE> rgba(width * height * 4);
         const XDWORD* src = reinterpret_cast<const XDWORD*>(data);
         for (int i = 0; i < width * height; ++i) {
             XDWORD pixel = src[i];
@@ -89,39 +89,39 @@ public:
             rgba[i * 4 + 3] = (pixel >> 24) & 0xFF; // A
         }
         
-        return stbi_write_png(fullPath.c_str(), width, height, 4, rgba.data(), width * 4) != 0;
+        return stbi_write_png(fullPath.CStr(), width, height, 4, rgba.Data(), width * 4) != 0;
     }
 
     /**
      * @brief Saves a 24-bit RGB image to a PNG file.
      */
-    static bool SavePNG24(const std::string& filename, const XBYTE* data,
-                          int width, int height, const std::string& testName = "") {
-        std::string dir = GetTestOutputDir();
-        std::string fullPath = dir + "/" + (testName.empty() ? "" : testName + "_") + filename + ".png";
+    static bool SavePNG24(const XText& filename, const XBYTE* data,
+                          int width, int height, const XText& testName = "") {
+        XText dir = GetTestOutputDir();
+        XText fullPath = dir + "/" + (testName.IsEmpty() ? "" : testName + "_") + filename + ".png";
         
         // Convert BGR to RGB for stb_image_write
-        std::vector<XBYTE> rgb(width * height * 3);
+        XBuffer<XBYTE> rgb(width * height * 3);
         for (int i = 0; i < width * height; ++i) {
             rgb[i * 3 + 0] = data[i * 3 + 2]; // R (from B)
             rgb[i * 3 + 1] = data[i * 3 + 1]; // G
             rgb[i * 3 + 2] = data[i * 3 + 0]; // B (from R)
         }
         
-        return stbi_write_png(fullPath.c_str(), width, height, 3, rgb.data(), width * 3) != 0;
+        return stbi_write_png(fullPath.CStr(), width, height, 3, rgb.Data(), width * 3) != 0;
     }
 
     /**
      * @brief Saves a 16-bit image to PNG by converting to 24-bit.
      * @param is565 True for 565 format, false for 555 format.
      */
-    static bool SavePNG16(const std::string& filename, const XBYTE* data,
+    static bool SavePNG16(const XText& filename, const XBYTE* data,
                           int width, int height, bool is565,
-                          const std::string& testName = "") {
-        std::string dir = GetTestOutputDir();
-        std::string fullPath = dir + "/" + (testName.empty() ? "" : testName + "_") + filename + ".png";
+                          const XText& testName = "") {
+        XText dir = GetTestOutputDir();
+        XText fullPath = dir + "/" + (testName.IsEmpty() ? "" : testName + "_") + filename + ".png";
         
-        std::vector<XBYTE> rgb(width * height * 3);
+        XBuffer<XBYTE> rgb(width * height * 3);
         const XWORD* src = reinterpret_cast<const XWORD*>(data);
         
         for (int i = 0; i < width * height; ++i) {
@@ -137,19 +137,19 @@ public:
             }
         }
         
-        return stbi_write_png(fullPath.c_str(), width, height, 3, rgb.data(), width * 3) != 0;
+        return stbi_write_png(fullPath.CStr(), width, height, 3, rgb.Data(), width * 3) != 0;
     }
 
     /**
      * @brief Saves an 8-bit paletted image to PNG by converting to 32-bit.
      */
-    static bool SavePNG8Paletted(const std::string& filename, const XBYTE* data,
+    static bool SavePNG8Paletted(const XText& filename, const XBYTE* data,
                                   const XBYTE* palette, int bytesPerEntry,
-                                  int width, int height, const std::string& testName = "") {
-        std::string dir = GetTestOutputDir();
-        std::string fullPath = dir + "/" + (testName.empty() ? "" : testName + "_") + filename + ".png";
+                                  int width, int height, const XText& testName = "") {
+        XText dir = GetTestOutputDir();
+        XText fullPath = dir + "/" + (testName.IsEmpty() ? "" : testName + "_") + filename + ".png";
         
-        std::vector<XBYTE> rgba(width * height * 4);
+        XBuffer<XBYTE> rgba(width * height * 4);
         for (int i = 0; i < width * height; ++i) {
             int idx = data[i];
             const XBYTE* entry = palette + idx * bytesPerEntry;
@@ -159,14 +159,14 @@ public:
             rgba[i * 4 + 3] = (bytesPerEntry >= 4) ? entry[3] : 255; // A
         }
         
-        return stbi_write_png(fullPath.c_str(), width, height, 4, rgba.data(), width * 4) != 0;
+        return stbi_write_png(fullPath.CStr(), width, height, 4, rgba.Data(), width * 4) != 0;
     }
 
     /**
      * @brief Generic save that auto-detects format from VxImageDescEx.
      */
-    static bool SaveFromDesc(const std::string& filename, const VxImageDescEx& desc,
-                             const std::string& testName = "") {
+    static bool SaveFromDesc(const XText& filename, const VxImageDescEx& desc,
+                             const XText& testName = "") {
         if (!desc.Image) return false;
         
         if (desc.BitsPerPixel == 32) {
@@ -199,11 +199,11 @@ public:
 
     ImageBuffer(size_t size, XBYTE fill) : data_(size, fill) {}
 
-    XBYTE* Data() { return data_.data(); }
-    const XBYTE* Data() const { return data_.data(); }
-    size_t Size() const { return data_.size(); }
+    XBYTE* Data() { return data_.Data(); }
+    const XBYTE* Data() const { return data_.Data(); }
+    size_t Size() const { return data_.Size(); }
 
-    void Resize(size_t size) { data_.resize(size, 0); }
+    void Resize(size_t size) { data_.Resize(size, 0); }
     void Fill(XBYTE value) { std::fill(data_.begin(), data_.end(), value); }
     void Clear() { Fill(0); }
 
@@ -211,7 +211,7 @@ public:
     const XBYTE& operator[](size_t idx) const { return data_[idx]; }
 
 private:
-    std::vector<XBYTE> data_;
+    XBuffer<XBYTE> data_;
 };
 
 /**
@@ -221,14 +221,14 @@ class PaletteBuffer {
 public:
     PaletteBuffer(int bytesPerEntry = 4) : bytesPerEntry_(bytesPerEntry), data_(256 * bytesPerEntry, 0) {}
 
-    XBYTE* Data() { return data_.data(); }
-    const XBYTE* Data() const { return data_.data(); }
+    XBYTE* Data() { return data_.Data(); }
+    const XBYTE* Data() const { return data_.Data(); }
     int BytesPerEntry() const { return bytesPerEntry_; }
-    size_t Size() const { return data_.size(); }
+    size_t Size() const { return data_.Size(); }
     
     // Access a palette entry as XDWORD (assumes BGRA format)
     XDWORD GetColor(int index) const {
-        const XBYTE* entry = data_.data() + index * bytesPerEntry_;
+        const XBYTE* entry = data_.Data() + index * bytesPerEntry_;
         if (bytesPerEntry_ >= 4) {
             return (entry[3] << 24) | (entry[2] << 16) | (entry[1] << 8) | entry[0]; // ARGB from BGRA
         } else {
@@ -238,7 +238,7 @@ public:
     
     // Set a palette entry from ARGB color (stores as BGRA)
     void SetColor(int index, XDWORD argb) {
-        XBYTE* entry = data_.data() + index * bytesPerEntry_;
+        XBYTE* entry = data_.Data() + index * bytesPerEntry_;
         entry[0] = static_cast<XBYTE>(argb & 0xFF);         // B
         entry[1] = static_cast<XBYTE>((argb >> 8) & 0xFF);  // G
         entry[2] = static_cast<XBYTE>((argb >> 16) & 0xFF); // R
@@ -254,7 +254,7 @@ public:
 
 private:
     int bytesPerEntry_;
-    std::vector<XBYTE> data_;
+    XBuffer<XBYTE> data_;
 };
 
 //==============================================================================

@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstddef>
@@ -128,7 +129,7 @@ static ABResults ABFootprint(ABFunction fn) {
 static void ABCheck(ABResults r) {
     EXPECT_EQ(r.errors, 0);
     ::testing::Test::RecordProperty("samples", r.samples);
-    ::testing::Test::RecordProperty("digest", std::to_string(r.digest));
+    ::testing::Test::RecordProperty("digest", XNumberText(r.digest).CStr());
 }
 TEST(AabbIntersectionReference, ScalarLatticeAndSwappedArguments) { ABCheck(ABGrid(AABBAABBCore<false>)); }
 TEST(AabbIntersectionReference, ScalarOneUlpBoundaryAndFiniteExtremes) { ABCheck(ABBoundaries(AABBAABBCore<false>)); }

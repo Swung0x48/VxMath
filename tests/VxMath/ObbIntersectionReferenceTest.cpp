@@ -1,3 +1,4 @@
+#include "XText.h"
 #include "VxFPUControlWord.h"
 #ifndef VX_OBB_OBB_NATIVE_PROBE
 #ifndef VX_LIB
@@ -227,7 +228,7 @@ TEST(ObbIntersectionReference, ActualCurrentDllExport) {
 }
 #endif
 #else
-static void OOCheck(AOResults r) { EXPECT_EQ(r.errors,0); ::testing::Test::RecordProperty("samples",r.samples); ::testing::Test::RecordProperty("digest",std::to_string(r.digest)); }
+static void OOCheck(AOResults r) { EXPECT_EQ(r.errors,0); ::testing::Test::RecordProperty("samples",r.samples); ::testing::Test::RecordProperty("digest",XNumberText(r.digest).CStr()); }
 TEST(ObbIntersectionReference, ScalarVertexProjectionAndSymmetry) { OOCheck(OOGrid(OBBOBBCore<false>)); }
 TEST(ObbIntersectionReference, ScalarEquivalentScales) { OOCheck(OOScales(OBBOBBCore<false>)); }
 TEST(ObbIntersectionReference, ScalarFiniteExtremeDisplacement) { OOCheck(OOWide(OBBOBBCore<false>)); }

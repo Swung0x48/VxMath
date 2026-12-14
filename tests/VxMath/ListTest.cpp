@@ -1,9 +1,9 @@
+#include "XText.h"
 #include "gtest/gtest.h"
-
 #include "XList.h"
 
 #if VX_HAS_CXX11
-#include <string>
+
 #include <utility>
 #endif
 
@@ -668,13 +668,13 @@ TEST(XListTest, MultipleIdenticalElements) {
 // ============================================================================
 
 TEST(XListTest, Cxx11MoveInitListEmplaceAndRangeFor) {
-    XList<std::string> a({"a", "b", "c"});
+    XList<XText> a({"a", "b", "c"});
     EXPECT_EQ(a.Size(), 3);
     EXPECT_FALSE(a.IsEmpty());
 
     // range-for via begin/end wrappers
-    std::string joined;
-    for (const std::string &s : a) {
+    XText joined;
+    for (const XText &s : a) {
         joined += s;
     }
     EXPECT_EQ(joined, "abc");
@@ -685,18 +685,18 @@ TEST(XListTest, Cxx11MoveInitListEmplaceAndRangeFor) {
     EXPECT_EQ(a.Size(), 5);
 
     // Insert (move) + Emplace before position
-    XList<std::string>::Iterator pos = a.Begin();
+    XList<XText>::Iterator pos = a.Begin();
     ++pos; // after "z"
-    a.Insert(pos, std::string("X"));
+    a.Insert(pos, XText("X"));
     a.Emplace(pos, 1, 'Q');
 
     // Move ctor leaves source empty
-    XList<std::string> moved(std::move(a));
+    XList<XText> moved(std::move(a));
     EXPECT_EQ(moved.Size(), 7);
     EXPECT_TRUE(a.IsEmpty());
 
     // Move assignment leaves source empty
-    XList<std::string> b;
+    XList<XText> b;
     b = std::move(moved);
     EXPECT_EQ(b.Size(), 7);
     EXPECT_TRUE(moved.IsEmpty());
@@ -782,19 +782,19 @@ TEST(XListTest, MoveSelfAssignment) {
 }
 
 TEST(XListTest, PushBackMove) {
-    XList<std::string> list;
-    std::string s = "hello";
+    XList<XText> list;
+    XText s = "hello";
     list.PushBack(std::move(s));
 
     EXPECT_EQ(list.Front(), "hello");
-    // s should be in moved-from state (typically empty for std::string)
+    // s should be in moved-from state (typically empty for XText)
 }
 
 TEST(XListTest, PushFrontMove) {
-    XList<std::string> list;
+    XList<XText> list;
     list.PushBack("world");
 
-    std::string s = "hello";
+    XText s = "hello";
     list.PushFront(std::move(s));
 
     EXPECT_EQ(list.Front(), "hello");
@@ -802,12 +802,12 @@ TEST(XListTest, PushFrontMove) {
 }
 
 TEST(XListTest, InsertMove) {
-    XList<std::string> list;
+    XList<XText> list;
     list.PushBack("first");
     list.PushBack("third");
 
-    std::string s = "second";
-    XList<std::string>::Iterator it = list.Begin();
+    XText s = "second";
+    XList<XText>::Iterator it = list.Begin();
     ++it;
     list.Insert(it, std::move(s));
 
@@ -821,7 +821,7 @@ TEST(XListTest, InsertMove) {
 }
 
 TEST(XListTest, EmplaceFront) {
-    XList<std::string> list;
+    XList<XText> list;
     list.PushBack("world");
 
     list.EmplaceFront(5, 'h'); // Create string with 5 'h's
@@ -831,7 +831,7 @@ TEST(XListTest, EmplaceFront) {
 }
 
 TEST(XListTest, EmplaceBack) {
-    XList<std::string> list;
+    XList<XText> list;
     list.PushBack("hello");
 
     list.EmplaceBack(3, '!'); // Create string with 3 '!'s
@@ -841,11 +841,11 @@ TEST(XListTest, EmplaceBack) {
 }
 
 TEST(XListTest, EmplaceAtPosition) {
-    XList<std::string> list;
+    XList<XText> list;
     list.PushBack("first");
     list.PushBack("third");
 
-    XList<std::string>::Iterator it = list.Begin();
+    XList<XText>::Iterator it = list.Begin();
     ++it;
     list.Emplace(it, 6, 'x'); // Create string with 6 'x's
 

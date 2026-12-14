@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstddef>
@@ -139,7 +140,7 @@ static FResults FOutcodes(FOutcodeFn fn) {
     }
     return r;
 }
-static void FCheck(FResults r) { EXPECT_EQ(r.errors,0);::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",std::to_string(r.digest)); }
+static void FCheck(FResults r) { EXPECT_EQ(r.errors,0);::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",XNumberText(r.digest).CStr()); }
 TEST(AabbFaceReference, ScalarClippingGridAndPermutations) { FCheck(FGrid(AABBFaceCore<false>)); }
 TEST(AabbFaceReference, ScalarClosedBoundaryAndFlatBoxes) { FCheck(FBoundary(AABBFaceCore<false>)); }
 TEST(AabbFaceReference, ScalarCapRequiresMaximumNormalDiagonal) { FCheck(FDiagonals(AABBFaceCore<false>)); }

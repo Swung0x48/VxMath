@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstdio>
@@ -208,7 +209,7 @@ static SIResults SIFootprints(SIBox boxFn, SIRay rayFn, SIMove moveFn) {
 }
 #endif
 #ifndef VX_SPHERE_INTERSECTION_NATIVE_PROBE
-static void SICheck(SIResults r) { EXPECT_EQ(r.errors, 0); ::testing::Test::RecordProperty("samples", r.samples); ::testing::Test::RecordProperty("digest", std::to_string(r.digest)); }
+static void SICheck(SIResults r) { EXPECT_EQ(r.errors, 0); ::testing::Test::RecordProperty("samples", r.samples); ::testing::Test::RecordProperty("digest", XNumberText(r.digest).CStr()); }
 TEST(SphereIntersectionReference, ScalarBoxCandidatesAndTangency) { SICheck(SIBoxes(SphereAABBScalarCore)); }
 TEST(SphereIntersectionReference, ScalarBoxExactDistanceAndFiniteExtremes) { SICheck(SIBoxSpecial(SphereAABBScalarCore)); }
 TEST(SphereIntersectionReference, ScalarLineSphereRootsAndOutputMutation) { SICheck(SIRays(RaySphereScalarCore)); }

@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstring>
@@ -145,7 +146,7 @@ static FBResults FBLegacySequences(FBFn fn) {
 }
 #ifndef VX_FRUSTUM_BOX_NATIVE_PROBE
 static void FBCheck(FBResults r) {
-    EXPECT_EQ(r.errors,0);::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",std::to_string(r.digest));
+    EXPECT_EQ(r.errors,0);::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",XNumberText(r.digest).CStr());
 #if defined(VX_SIMD_SSE2)
     ::testing::Test::RecordProperty("compiled_sse2",1);
 #else

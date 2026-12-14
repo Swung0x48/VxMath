@@ -1,9 +1,9 @@
+#include "XText.h"
 #include "VxConfiguration.h"
 #include "VxWindowFunctions.h"
 #include "VxUserConfig.h"
 #include "TemporaryDirectory.h"
 #include <gtest/gtest.h>
-#include <string>
 
 class UserConfigProfileTest : public ::testing::Test {
 protected:
@@ -99,9 +99,9 @@ TEST_F(UserConfigProfileTest, EmptyValuesRestoreTheEngineDefaults) {
 
 TEST_F(UserConfigProfileTest, RejectedNamesLeaveTheCurrentProfileIntact) {
     ASSERT_TRUE(VxSetUserConfigProfile("Sample", "SAMPLE_CONFIG_HOME"));
-    std::string oversized(XString::MAX_LENGTH + 1, 'x');
-    EXPECT_FALSE(VxSetUserConfigProfile(oversized.c_str()));
-    EXPECT_FALSE(VxSetUserConfigProfile("Other", oversized.c_str()));
+    XText oversized(XString::MAX_LENGTH + 1, 'x');
+    EXPECT_FALSE(VxSetUserConfigProfile(oversized.CStr()));
+    EXPECT_FALSE(VxSetUserConfigProfile("Other", oversized.CStr()));
     ExpectPath("/custom/Sample/");
 }
 

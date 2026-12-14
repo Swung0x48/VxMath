@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstddef>
@@ -161,7 +162,7 @@ static AOResults AOFootprint(AOFunction fn) {
 }
 #endif
 #ifndef VX_AABB_OBB_NATIVE_PROBE
-static void AOCheck(AOResults r) { EXPECT_EQ(r.errors,0); ::testing::Test::RecordProperty("samples",r.samples); ::testing::Test::RecordProperty("digest",std::to_string(r.digest)); }
+static void AOCheck(AOResults r) { EXPECT_EQ(r.errors,0); ::testing::Test::RecordProperty("samples",r.samples); ::testing::Test::RecordProperty("digest",XNumberText(r.digest).CStr()); }
 TEST(AabbObbIntersectionReference, ScalarVertexProjectionGrid) { AOCheck(AOGrid(AABBOBBCore<false>)); }
 TEST(AabbObbIntersectionReference, ScalarEquivalentScales) { AOCheck(AOScales(AABBOBBCore<false>)); }
 TEST(AabbObbIntersectionReference, ScalarFiniteExtremeCentersAndHalfSizes) { AOCheck(AOWide(AABBOBBCore<false>)); }

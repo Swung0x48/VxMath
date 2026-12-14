@@ -8,7 +8,7 @@
 #endif
 #include <Windows.h>
 #include <powrprof.h>
-#include <vector>
+#include "XArray.h"
 #else
 #include <time.h>
 #include <unistd.h>
@@ -269,9 +269,10 @@ static int QueryProcessorFrequency() {
     };
     SYSTEM_INFO systemInfo = {};
     ::GetSystemInfo(&systemInfo);
-    std::vector<ProcessorPowerInformation> processors(systemInfo.dwNumberOfProcessors);
-    if (processors.empty() || ::CallNtPowerInformation(ProcessorInformation, nullptr, 0,
-            processors.data(), static_cast<ULONG>(processors.size() * sizeof(processors[0]))) != 0) {
+    XArray<ProcessorPowerInformation> processors;
+    processors.Resize(static_cast<int>(systemInfo.dwNumberOfProcessors));
+    if (!processors.Size() || ::CallNtPowerInformation(ProcessorInformation, nullptr, 0,
+            processors.Begin(), static_cast<ULONG>(processors.Size() * sizeof(processors[0]))) != 0) {
         return 0;
     }
     const ULONG frequency = processors[0].maxMhz;

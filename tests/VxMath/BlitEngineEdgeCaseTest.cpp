@@ -10,6 +10,7 @@
  * - Alignment variations: Misaligned buffers for SIMD edge paths
  */
 
+#include "XBuffer.h"
 #include "BlitEngineTestHelpers.h"
 
 using namespace BlitEngineTest;
@@ -28,7 +29,7 @@ protected:
      * @brief Creates a buffer with extra padding per row and fills with sentinels.
      */
     struct PaddedBuffer {
-        std::vector<XBYTE> data;
+        XBuffer<XBYTE> data;
         int actualBytesPerLine;  // Padded stride
         int contentBytesPerLine; // Actual pixel data bytes
         int width;
@@ -39,16 +40,16 @@ protected:
             : width(w), height(h), paddingBytes(extraPadding) {
             contentBytesPerLine = w * bytesPerPixel;
             actualBytesPerLine = contentBytesPerLine + extraPadding;
-            data.resize(actualBytesPerLine * h, SENTINEL);
+            data.Resize(actualBytesPerLine * h, SENTINEL);
         }
 
-        XBYTE* Data() { return data.data(); }
-        const XBYTE* Data() const { return data.data(); }
+        XBYTE* Data() { return data.Data(); }
+        const XBYTE* Data() const { return data.Data(); }
 
         // Check that all sentinel bytes in padding regions are intact
         bool CheckSentinels() const {
             for (int y = 0; y < height; ++y) {
-                const XBYTE* rowStart = data.data() + y * actualBytesPerLine;
+                const XBYTE* rowStart = data.Data() + y * actualBytesPerLine;
                 // Check padding bytes at end of row
                 for (int p = contentBytesPerLine; p < actualBytesPerLine; ++p) {
                     if (rowStart[p] != SENTINEL) {
@@ -60,7 +61,7 @@ protected:
         }
 
         // Get pointer to start of row y
-        XBYTE* Row(int y) { return data.data() + y * actualBytesPerLine; }
+        XBYTE* Row(int y) { return data.Data() + y * actualBytesPerLine; }
     };
 };
 
@@ -538,10 +539,10 @@ TEST_F(BlitEngineAlphaEdgeCaseTest, AlphaArray_AllZeros) {
     ImageBuffer buffer(width * height * 4);
     PatternGenerator::FillSolid32(buffer.Data(), width, height, 100, 150, 200, 255);
 
-    std::vector<XBYTE> alphaValues(width * height, 0);
+    XBuffer<XBYTE> alphaValues(width * height, 0);
 
     auto desc = ImageDescFactory::Create32BitARGB(width, height, buffer.Data());
-    blitter.DoAlphaBlit(desc, alphaValues.data());
+    blitter.DoAlphaBlit(desc, alphaValues.Data());
 
     const XDWORD* pixels = reinterpret_cast<const XDWORD*>(buffer.Data());
     for (int i = 0; i < width * height; ++i) {
@@ -554,10 +555,10 @@ TEST_F(BlitEngineAlphaEdgeCaseTest, AlphaArray_AllMax) {
     ImageBuffer buffer(width * height * 4);
     PatternGenerator::FillSolid32(buffer.Data(), width, height, 100, 150, 200, 0);
 
-    std::vector<XBYTE> alphaValues(width * height, 255);
+    XBuffer<XBYTE> alphaValues(width * height, 255);
 
     auto desc = ImageDescFactory::Create32BitARGB(width, height, buffer.Data());
-    blitter.DoAlphaBlit(desc, alphaValues.data());
+    blitter.DoAlphaBlit(desc, alphaValues.Data());
 
     const XDWORD* pixels = reinterpret_cast<const XDWORD*>(buffer.Data());
     for (int i = 0; i < width * height; ++i) {
@@ -570,13 +571,13 @@ TEST_F(BlitEngineAlphaEdgeCaseTest, AlphaArray_Gradient) {
     ImageBuffer buffer(width * height * 4);
     PatternGenerator::FillSolid32(buffer.Data(), width, height, 128, 128, 128, 0);
 
-    std::vector<XBYTE> alphaValues(width);
+    XBuffer<XBYTE> alphaValues(width);
     for (int i = 0; i < width; ++i) {
         alphaValues[i] = static_cast<XBYTE>(i);
     }
 
     auto desc = ImageDescFactory::Create32BitARGB(width, height, buffer.Data());
-    blitter.DoAlphaBlit(desc, alphaValues.data());
+    blitter.DoAlphaBlit(desc, alphaValues.Data());
 
     const XDWORD* pixels = reinterpret_cast<const XDWORD*>(buffer.Data());
     for (int i = 0; i < width; ++i) {
@@ -673,13 +674,13 @@ TEST_F(BlitEngineResizeEdgeCaseTest, DoBlitResize_GrowY_DoesNotWritePastDestinat
     const int guardBytes = 64;
 
     ImageBuffer srcBuf(srcW * srcH * 4);
-    std::vector<XBYTE> dstStorage(static_cast<size_t>(dstStride) * dstH + guardBytes, SENTINEL);
+    XBuffer<XBYTE> dstStorage(static_cast<size_t>(dstStride) * dstH + guardBytes, SENTINEL);
 
     PatternGenerator::FillUniquePixels32(srcBuf.Data(), srcW, srcH);
 
     auto srcDesc = ImageDescFactory::Create32BitARGB(srcW, srcH, srcBuf.Data());
 
-    VxImageDescEx dstDesc = ImageDescFactory::Create32BitARGB(dstW, dstH, dstStorage.data());
+    VxImageDescEx dstDesc = ImageDescFactory::Create32BitARGB(dstW, dstH, dstStorage.Data());
     dstDesc.BytesPerLine = dstStride;
 
     blitter.DoBlit(srcDesc, dstDesc);

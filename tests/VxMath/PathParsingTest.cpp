@@ -1,9 +1,11 @@
+#include "XText.h"
+#include "XSortedArray.h"
+#include "XPathText.h"
 #include "gtest/gtest.h"
 #include "VxMath.h"
 #include "TemporaryDirectory.h"
-#include <string>
-#include <vector>
-#include <set>
+
+
 #include <fstream>
 #include <filesystem> // For modern filesystem operations in the test fixture
 #include <algorithm>
@@ -20,29 +22,29 @@ void CreateEmptyFile(const std::filesystem::path &path) {
 
 static std::filesystem::path ToLongFilesystemPath(const std::filesystem::path &path) {
 #if defined(_WIN32)
-    std::string absolute = std::filesystem::absolute(path).string();
+    XText absolute = XPathText(std::filesystem::absolute(path));
     std::replace(absolute.begin(), absolute.end(), '/', '\\');
-    if (absolute.rfind("\\\\?\\", 0) != 0)
+    if (absolute.Find("\\\\?\\") != 0)
         absolute = "\\\\?\\" + absolute;
-    return std::filesystem::path(absolute);
+    return std::filesystem::path(absolute.CStr());
 #else
     return path;
 #endif
 }
 
-static std::string ToParserPath(const std::filesystem::path &path) {
+static XText ToParserPath(const std::filesystem::path &path) {
 #if defined(_WIN32)
-    return ToLongFilesystemPath(path).string();
+    return XPathText(ToLongFilesystemPath(path));
 #else
-    return path.string();
+    return XPathText(path);
 #endif
 }
 
 static std::filesystem::path BuildDeepDirectory(const std::filesystem::path &root, const char *leafName) {
     std::filesystem::path dir = root;
     int index = 0;
-    while (ToParserPath(dir / leafName).size() <= kLegacyWindowsPathLimit + 32) {
-        dir /= std::string("segment_") + std::to_string(index++) + "_" + std::string(32, 'x');
+    while (ToParserPath(dir / leafName).Size() <= kLegacyWindowsPathLimit + 32) {
+        dir /= (XText("segment_") + XNumberText(index++) + "_" + XText(32, 'x')).CStr();
     }
     return dir;
 }
@@ -75,9 +77,9 @@ protected:
         CreateEmptyFile(m_subDir / "subfile.txt");
         CreateEmptyFile(m_subDir / "another.log");
 
-        m_rootDirStr = m_rootDir.string();
-        m_subDirStr = m_subDir.string();
-        m_emptySubDirStr = m_emptySubDir.string();
+        m_rootDirStr = XPathText(m_rootDir);
+        m_subDirStr = XPathText(m_subDir);
+        m_emptySubDirStr = XPathText(m_emptySubDir);
     }
 
     void TearDown() override {
@@ -87,14 +89,14 @@ protected:
     }
 
     // Helper to collect all files found by the parser
-    std::set<std::string> CollectFiles(CKDirectoryParser &parser) {
-        std::set<std::string> foundFiles;
+    XSortedSet<XText> CollectFiles(CKDirectoryParser &parser) {
+        XSortedSet<XText> foundFiles;
         const char *file;
         while ((file = parser.GetNextFile()) != nullptr) {
-            std::string filePath(file);
+            XText filePath(file);
             // Normalize path separators for consistent comparison
             // std::replace(filePath.begin(), filePath.end(), '\\', '/');
-            foundFiles.insert(filePath);
+            foundFiles.Insert(filePath);
         }
         return foundFiles;
     }
@@ -103,9 +105,9 @@ protected:
     std::filesystem::path m_rootDir;
     std::filesystem::path m_subDir;
     std::filesystem::path m_emptySubDir;
-    std::string m_rootDirStr;
-    std::string m_subDirStr;
-    std::string m_emptySubDirStr;
+    XText m_rootDirStr;
+    XText m_subDirStr;
+    XText m_emptySubDirStr;
 };
 
 
@@ -259,21 +261,21 @@ TEST(FileExtensionTest, Comparison) {
 // --- CKDirectoryParser Tests ---
 
 TEST_F(DirectoryParserTest, NonRecursive_AllFiles) {
-    CKDirectoryParser parser(m_rootDirStr.c_str(), "*.*", FALSE);
+    CKDirectoryParser parser(m_rootDirStr.CStr(), "*.*", FALSE);
     auto files = CollectFiles(parser);
 
-    ASSERT_EQ(files.size(), 3);
-    ASSERT_TRUE(files.count((m_rootDir / "file1.txt").string()));
-    ASSERT_TRUE(files.count((m_rootDir / "file2.log").string()));
-    ASSERT_TRUE(files.count((m_rootDir / "image.JPG").string()));
+    ASSERT_EQ(files.Size(), 3);
+    ASSERT_TRUE(files.Contains(XPathText((m_rootDir / "file1.txt"))));
+    ASSERT_TRUE(files.Contains(XPathText((m_rootDir / "file2.log"))));
+    ASSERT_TRUE(files.Contains(XPathText((m_rootDir / "image.JPG"))));
 }
 
 TEST_F(DirectoryParserTest, NonRecursive_SpecificMask) {
-    CKDirectoryParser parser(const_cast<char *>(m_rootDirStr.c_str()), "*.txt", FALSE);
+    CKDirectoryParser parser(const_cast<char *>(m_rootDirStr.CStr()), "*.txt", FALSE);
     auto files = CollectFiles(parser);
 
-    ASSERT_EQ(files.size(), 1);
-    ASSERT_TRUE(files.count((m_rootDir / "file1.txt").string()));
+    ASSERT_EQ(files.Size(), 1);
+    ASSERT_TRUE(files.Contains(XPathText((m_rootDir / "file1.txt"))));
 }
 
 TEST_F(DirectoryParserTest, NonRecursive_LongPathIsNotTruncated) {
@@ -283,33 +285,33 @@ TEST_F(DirectoryParserTest, NonRecursive_LongPathIsNotTruncated) {
 
     std::error_code ec;
     std::filesystem::create_directories(ToLongFilesystemPath(longDir), ec);
-    ASSERT_FALSE(ec) << "Failed to prepare long directory: " << ec.message();
+    ASSERT_FALSE(ec) << "Failed to prepare long directory: " << XErrorText(ec);
 
     std::ofstream outfile(ToLongFilesystemPath(longFile));
     ASSERT_TRUE(outfile) << "Failed to prepare long file";
     outfile.close();
 
-    const std::string parserDir = ToParserPath(longDir);
-    const std::string expectedFile = ToParserPath(longFile);
-    ASSERT_GT(expectedFile.size(), kLegacyWindowsPathLimit);
+    const XText parserDir = ToParserPath(longDir);
+    const XText expectedFile = ToParserPath(longFile);
+    ASSERT_GT(expectedFile.Size(), kLegacyWindowsPathLimit);
 
-    CKDirectoryParser parser(parserDir.c_str(), "*.txt", FALSE);
+    CKDirectoryParser parser(parserDir.CStr(), "*.txt", FALSE);
     const char *file = parser.GetNextFile();
 
     ASSERT_NE(file, nullptr);
-    EXPECT_STREQ(file, expectedFile.c_str());
+    EXPECT_STREQ(file, expectedFile.CStr());
 }
 
 TEST_F(DirectoryParserTest, Recursive_AllFiles) {
-    CKDirectoryParser parser(const_cast<char *>(m_rootDirStr.c_str()), "*.*", TRUE);
+    CKDirectoryParser parser(const_cast<char *>(m_rootDirStr.CStr()), "*.*", TRUE);
     auto files = CollectFiles(parser);
 
-    ASSERT_EQ(files.size(), 5);
-    ASSERT_TRUE(files.count((m_rootDir / "file1.txt").string()));
-    ASSERT_TRUE(files.count((m_rootDir / "file2.log").string()));
-    ASSERT_TRUE(files.count((m_rootDir / "image.JPG").string()));
-    ASSERT_TRUE(files.count((m_subDir / "subfile.txt").string()));
-    ASSERT_TRUE(files.count((m_subDir / "another.log").string()));
+    ASSERT_EQ(files.Size(), 5);
+    ASSERT_TRUE(files.Contains(XPathText((m_rootDir / "file1.txt"))));
+    ASSERT_TRUE(files.Contains(XPathText((m_rootDir / "file2.log"))));
+    ASSERT_TRUE(files.Contains(XPathText((m_rootDir / "image.JPG"))));
+    ASSERT_TRUE(files.Contains(XPathText((m_subDir / "subfile.txt"))));
+    ASSERT_TRUE(files.Contains(XPathText((m_subDir / "another.log"))));
 }
 
 TEST_F(DirectoryParserTest, Recursive_LongPathIsNotTruncated) {
@@ -320,71 +322,71 @@ TEST_F(DirectoryParserTest, Recursive_LongPathIsNotTruncated) {
 
     std::error_code ec;
     std::filesystem::create_directories(ToLongFilesystemPath(longDir), ec);
-    ASSERT_FALSE(ec) << "Failed to prepare long directory: " << ec.message();
+    ASSERT_FALSE(ec) << "Failed to prepare long directory: " << XErrorText(ec);
 
     std::ofstream outfile(ToLongFilesystemPath(longFile));
     ASSERT_TRUE(outfile) << "Failed to prepare long file";
     outfile.close();
 
-    const std::string parserRoot = ToParserPath(root);
-    const std::string expectedFile = ToParserPath(longFile);
-    ASSERT_GT(expectedFile.size(), kLegacyWindowsPathLimit);
+    const XText parserRoot = ToParserPath(root);
+    const XText expectedFile = ToParserPath(longFile);
+    ASSERT_GT(expectedFile.Size(), kLegacyWindowsPathLimit);
 
-    CKDirectoryParser parser(parserRoot.c_str(), "*.txt", TRUE);
+    CKDirectoryParser parser(parserRoot.CStr(), "*.txt", TRUE);
     auto files = CollectFiles(parser);
 
-    ASSERT_EQ(files.size(), 1);
-    EXPECT_TRUE(files.count(expectedFile));
+    ASSERT_EQ(files.Size(), 1);
+    EXPECT_TRUE(files.Contains(expectedFile));
 }
 
 TEST_F(DirectoryParserTest, Recursive_SpecificMaskAndCase) {
     // The mask should be case-insensitive on Windows
-    CKDirectoryParser parser(const_cast<char *>(m_rootDirStr.c_str()), "*.jpg", TRUE);
+    CKDirectoryParser parser(const_cast<char *>(m_rootDirStr.CStr()), "*.jpg", TRUE);
     auto files = CollectFiles(parser);
 
-    ASSERT_EQ(files.size(), 1);
-    ASSERT_TRUE(files.count((m_rootDir / "image.JPG").string()));
+    ASSERT_EQ(files.Size(), 1);
+    ASSERT_TRUE(files.Contains(XPathText((m_rootDir / "image.JPG"))));
 }
 
 TEST_F(DirectoryParserTest, ParseEmptyDirectory) {
-    CKDirectoryParser parser(const_cast<char *>(m_emptySubDirStr.c_str()), "*.*", TRUE);
+    CKDirectoryParser parser(const_cast<char *>(m_emptySubDirStr.CStr()), "*.*", TRUE);
     auto files = CollectFiles(parser);
-    ASSERT_EQ(files.size(), 0);
+    ASSERT_EQ(files.Size(), 0);
 }
 
 TEST_F(DirectoryParserTest, ParseInvalidDirectory) {
     CKDirectoryParser parser("non_existent_directory_12345", "*.*", FALSE);
     auto files = CollectFiles(parser);
-    ASSERT_EQ(files.size(), 0);
+    ASSERT_EQ(files.Size(), 0);
 }
 
 TEST_F(DirectoryParserTest, Reset_RescansSameDirectory) {
-    CKDirectoryParser parser(const_cast<char *>(m_rootDirStr.c_str()), "*.log", FALSE);
+    CKDirectoryParser parser(const_cast<char *>(m_rootDirStr.CStr()), "*.log", FALSE);
 
     // First scan
     auto files1 = CollectFiles(parser);
-    ASSERT_EQ(files1.size(), 1);
-    ASSERT_TRUE(files1.count((m_rootDir / "file2.log").string()));
+    ASSERT_EQ(files1.Size(), 1);
+    ASSERT_TRUE(files1.Contains(XPathText((m_rootDir / "file2.log"))));
 
     // After reset, should find the same file again
     parser.Reset();
     auto files2 = CollectFiles(parser);
-    ASSERT_EQ(files2.size(), 1);
-    ASSERT_TRUE(files2.count((m_rootDir / "file2.log").string()));
+    ASSERT_EQ(files2.Size(), 1);
+    ASSERT_TRUE(files2.Contains(XPathText((m_rootDir / "file2.log"))));
 }
 
 TEST_F(DirectoryParserTest, Reset_ToNewDirectory) {
-    CKDirectoryParser parser(const_cast<char *>(m_rootDirStr.c_str()), "*.txt", FALSE);
+    CKDirectoryParser parser(const_cast<char *>(m_rootDirStr.CStr()), "*.txt", FALSE);
 
     // Scan root
     auto files1 = CollectFiles(parser);
-    ASSERT_EQ(files1.size(), 1);
+    ASSERT_EQ(files1.Size(), 1);
 
     // Reset to scan sub-directory
-    parser.Reset(const_cast<char *>(m_subDirStr.c_str()), "*.txt", FALSE);
+    parser.Reset(const_cast<char *>(m_subDirStr.CStr()), "*.txt", FALSE);
     auto files2 = CollectFiles(parser);
-    ASSERT_EQ(files2.size(), 1);
-    ASSERT_TRUE(files2.count((m_subDir / "subfile.txt").string()));
+    ASSERT_EQ(files2.Size(), 1);
+    ASSERT_TRUE(files2.Contains(XPathText((m_subDir / "subfile.txt"))));
 }
 
 // =============================================================================

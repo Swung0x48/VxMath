@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstddef>
@@ -135,7 +136,7 @@ static PFSamples PFFootprint(PFFn fn) {
 }
 #endif
 #ifndef VX_POINT_IN_FACE_NATIVE_PROBE
-static void PFCheck(PFSamples r){EXPECT_EQ(r.errors,0)<<"raw="<<r.rawErrors<<" truth="<<r.truthErrors<<" axes="<<r.axisErrors<<" preservation="<<r.preservationErrors;::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",std::to_string(r.digest));}
+static void PFCheck(PFSamples r){EXPECT_EQ(r.errors,0)<<"raw="<<r.rawErrors<<" truth="<<r.truthErrors<<" axes="<<r.axisErrors<<" preservation="<<r.preservationErrors;::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",XNumberText(r.digest).CStr());}
 #define PF_CASES(prefix,fn) \
 TEST(PointInFaceReference,prefix##ProjectedLattice){PFCheck(PFGrid(fn));} \
 TEST(PointInFaceReference,prefix##ProjectionAndNormalTies){PFCheck(PFProjections(fn));} \

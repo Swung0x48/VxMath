@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstddef>
@@ -177,7 +178,7 @@ static SFSamples SFFootprint(const SFEntries &fn) {
 static SFEntries SFLocalEntries() { return {static_cast<SFBasicFn>(VxIntersect::SegmentFace), static_cast<SFAxesFn>(VxIntersect::SegmentFace), VxIntersect::SegmentFaceCulled}; }
 static void SFCheck(SFSamples r) {
     EXPECT_EQ(r.errors, 0) << "codes=" << r.codeErrors << " points=" << r.pointErrors << " times=" << r.timeErrors << " axes=" << r.axisErrors << " inputs=" << r.inputErrors;
-    ::testing::Test::RecordProperty("samples", r.samples); ::testing::Test::RecordProperty("digest", std::to_string(r.digest));
+    ::testing::Test::RecordProperty("samples", r.samples); ::testing::Test::RecordProperty("digest", XNumberText(r.digest).CStr());
 }
 static void SFSelect(bool simd) {
 #if defined(VX_SIMD_SSE)

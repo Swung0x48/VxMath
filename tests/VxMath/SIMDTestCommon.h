@@ -12,15 +12,14 @@
 #ifndef SIMD_TEST_COMMON_H
 #define SIMD_TEST_COMMON_H
 
+#include "XBuffer.h"
 #include <gtest/gtest.h>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <random>
-#include <vector>
-#include <array>
-#include <algorithm>
 
+#include <algorithm>
 #include "VxSIMD.h"
 #include "VxMath.h"
 #include "VxMathDefines.h"
@@ -32,7 +31,6 @@
 #include "VxRect.h"
 #include "VxFrustum.h"
 #include "Vx2dVector.h"
-
 #include "VxMathTestHelpers.h"
 #include "VxMathTestTolerances.h"
 #include "VxMathTestGenerators.h"
@@ -320,16 +318,16 @@ protected:
         for (void* ptr : m_allocatedPtrs) {
             VxDeleteAligned(ptr);
         }
-        m_allocatedPtrs.clear();
+        m_allocatedPtrs.Clear();
     }
 
     void* AllocAndTrack(size_t size, size_t alignment) {
         void* ptr = VxNewAligned(size, alignment);
-        if (ptr) m_allocatedPtrs.push_back(ptr);
+        if (ptr) m_allocatedPtrs.PushBack(ptr);
         return ptr;
     }
 
-    std::vector<void*> m_allocatedPtrs;
+    XBuffer<void*> m_allocatedPtrs;
 };
 
 //=============================================================================
@@ -339,26 +337,26 @@ protected:
 /**
  * @brief Generates test vectors including edge cases.
  */
-inline std::vector<VxVector> GenerateTestVectors() {
-    std::vector<VxVector> vectors;
+inline XBuffer<VxVector> GenerateTestVectors() {
+    XBuffer<VxVector> vectors;
 
     // Standard test vectors
-    vectors.push_back(VxVector(1.0f, 0.0f, 0.0f));   // Unit X
-    vectors.push_back(VxVector(0.0f, 1.0f, 0.0f));   // Unit Y
-    vectors.push_back(VxVector(0.0f, 0.0f, 1.0f));   // Unit Z
-    vectors.push_back(VxVector(1.0f, 1.0f, 1.0f));   // Diagonal
-    vectors.push_back(VxVector(-1.0f, -1.0f, -1.0f)); // Negative diagonal
+    vectors.PushBack(VxVector(1.0f, 0.0f, 0.0f));   // Unit X
+    vectors.PushBack(VxVector(0.0f, 1.0f, 0.0f));   // Unit Y
+    vectors.PushBack(VxVector(0.0f, 0.0f, 1.0f));   // Unit Z
+    vectors.PushBack(VxVector(1.0f, 1.0f, 1.0f));   // Diagonal
+    vectors.PushBack(VxVector(-1.0f, -1.0f, -1.0f)); // Negative diagonal
 
     // Edge cases
-    vectors.push_back(VxVector(0.0f, 0.0f, 0.0f));   // Zero vector
-    vectors.push_back(VxVector(1e-6f, 1e-6f, 1e-6f)); // Very small
-    vectors.push_back(VxVector(1e6f, 1e6f, 1e6f));   // Large values
-    vectors.push_back(VxVector(-1e6f, 1e6f, -1e6f)); // Mixed large
+    vectors.PushBack(VxVector(0.0f, 0.0f, 0.0f));   // Zero vector
+    vectors.PushBack(VxVector(1e-6f, 1e-6f, 1e-6f)); // Very small
+    vectors.PushBack(VxVector(1e6f, 1e6f, 1e6f));   // Large values
+    vectors.PushBack(VxVector(-1e6f, 1e6f, -1e6f)); // Mixed large
 
     // Random values
     VxMathTest::RandomGenerator rng(42);
     for (int i = 0; i < 10; ++i) {
-        vectors.push_back(rng.Vector(-100.0f, 100.0f));
+        vectors.PushBack(rng.Vector(-100.0f, 100.0f));
     }
 
     return vectors;
@@ -367,27 +365,27 @@ inline std::vector<VxVector> GenerateTestVectors() {
 /**
  * @brief Generates test matrices including edge cases.
  */
-inline std::vector<VxMatrix> GenerateTestMatrices() {
-    std::vector<VxMatrix> matrices;
+inline XBuffer<VxMatrix> GenerateTestMatrices() {
+    XBuffer<VxMatrix> matrices;
     VxMathTest::RandomGenerator rng(42);
 
     // Identity
-    matrices.push_back(rng.IdentityMatrix());
+    matrices.PushBack(rng.IdentityMatrix());
 
     // Rotations
-    matrices.push_back(rng.RotationMatrix());
-    matrices.push_back(rng.RotationMatrix());
+    matrices.PushBack(rng.RotationMatrix());
+    matrices.PushBack(rng.RotationMatrix());
 
     // Translation only
-    matrices.push_back(rng.TranslationMatrix());
+    matrices.PushBack(rng.TranslationMatrix());
 
     // Scale only
-    matrices.push_back(rng.ScaleMatrix());
-    matrices.push_back(rng.NonUniformScaleMatrix());
+    matrices.PushBack(rng.ScaleMatrix());
+    matrices.PushBack(rng.NonUniformScaleMatrix());
 
     // Combined TRS
     for (int i = 0; i < 5; ++i) {
-        matrices.push_back(rng.TRSMatrix());
+        matrices.PushBack(rng.TRSMatrix());
     }
 
     return matrices;
@@ -396,21 +394,21 @@ inline std::vector<VxMatrix> GenerateTestMatrices() {
 /**
  * @brief Generates test quaternions including edge cases.
  */
-inline std::vector<VxQuaternion> GenerateTestQuaternions() {
-    std::vector<VxQuaternion> quats;
+inline XBuffer<VxQuaternion> GenerateTestQuaternions() {
+    XBuffer<VxQuaternion> quats;
     VxMathTest::RandomGenerator rng(42);
 
     // Identity
-    quats.push_back(VxQuaternion(0.0f, 0.0f, 0.0f, 1.0f));
+    quats.PushBack(VxQuaternion(0.0f, 0.0f, 0.0f, 1.0f));
 
     // 90 degree rotations around axes
-    quats.push_back(VxQuaternion(0.707107f, 0.0f, 0.0f, 0.707107f));  // X
-    quats.push_back(VxQuaternion(0.0f, 0.707107f, 0.0f, 0.707107f));  // Y
-    quats.push_back(VxQuaternion(0.0f, 0.0f, 0.707107f, 0.707107f));  // Z
+    quats.PushBack(VxQuaternion(0.707107f, 0.0f, 0.0f, 0.707107f));  // X
+    quats.PushBack(VxQuaternion(0.0f, 0.707107f, 0.0f, 0.707107f));  // Y
+    quats.PushBack(VxQuaternion(0.0f, 0.0f, 0.707107f, 0.707107f));  // Z
 
     // Random unit quaternions
     for (int i = 0; i < 10; ++i) {
-        quats.push_back(rng.UnitQuaternion());
+        quats.PushBack(rng.UnitQuaternion());
     }
 
     return quats;

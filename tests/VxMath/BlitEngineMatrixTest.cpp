@@ -13,9 +13,10 @@
  * - Stride variants: Tight, padded
  */
 
+#include "XBuffer.h"
+#include "XText.h"
 #include "BlitEngineTestHelpers.h"
 #include <tuple>
-#include <string>
 
 using namespace BlitEngineTest;
 
@@ -26,7 +27,7 @@ using namespace BlitEngineTest;
 using FormatFactory = std::function<VxImageDescEx(int, int, XBYTE*)>;
 
 struct FormatInfo {
-    std::string name;
+    XText name;
     FormatFactory factory;
     int bytesPerPixel;
     bool hasAlpha;
@@ -36,7 +37,7 @@ struct FormatInfo {
 class BlitEngineMatrixTest : public BlitEngineTestBase {
 protected:
     // All format factories
-    static std::vector<FormatInfo> GetAllFormats() {
+    static XBuffer<FormatInfo> GetAllFormats() {
         return {
             // 32-bit formats
             {"32_ARGB", ImageDescFactory::Create32BitARGB, 4, true, false},
@@ -54,11 +55,11 @@ protected:
     }
 
     // Widths that exercise SIMD remainder handling
-    static std::vector<int> GetTestWidths() {
+    static XBuffer<int> GetTestWidths() {
         return {1, 7, 16, 31, 64};
     }
 
-    static std::vector<int> GetTestHeights() {
+    static XBuffer<int> GetTestHeights() {
         return {1, 5, 16, 33};
     }
 
@@ -108,7 +109,7 @@ protected:
 //==============================================================================
 
 class BlitEngine32To32MatrixTest : public BlitEngineMatrixTest,
-    public ::testing::WithParamInterface<std::tuple<std::string, std::string, int, int>> {};
+    public ::testing::WithParamInterface<std::tuple<XText, XText, int, int>> {};
 
 TEST_P(BlitEngine32To32MatrixTest, ConversionWorks) {
     auto [srcName, dstName, width, height] = GetParam();
@@ -148,9 +149,9 @@ INSTANTIATE_TEST_SUITE_P(
         ::testing::Values(1, 5, 16)
     ),
     [](const auto& info) {
-        return std::get<0>(info.param) + "_to_" + std::get<1>(info.param) +
-               "_" + std::to_string(std::get<2>(info.param)) + "x" +
-               std::to_string(std::get<3>(info.param));
+        return (::testing::Message() << (std::get<0>(info.param) + "_to_" + std::get<1>(info.param) +
+               "_" + XNumberText(std::get<2>(info.param)) + "x" +
+               XNumberText(std::get<3>(info.param))).CStr()).GetString();
     }
 );
 
@@ -159,7 +160,7 @@ INSTANTIATE_TEST_SUITE_P(
 //==============================================================================
 
 class BlitEngine32To16MatrixTest : public BlitEngineMatrixTest,
-    public ::testing::WithParamInterface<std::tuple<std::string, std::string, int, int>> {};
+    public ::testing::WithParamInterface<std::tuple<XText, XText, int, int>> {};
 
 TEST_P(BlitEngine32To16MatrixTest, ConversionWorks) {
     auto [srcName, dstName, width, height] = GetParam();
@@ -199,9 +200,9 @@ INSTANTIATE_TEST_SUITE_P(
         ::testing::Values(1, 8, 16)
     ),
     [](const auto& info) {
-        return std::get<0>(info.param) + "_to_" + std::get<1>(info.param) +
-               "_" + std::to_string(std::get<2>(info.param)) + "x" +
-               std::to_string(std::get<3>(info.param));
+        return (::testing::Message() << (std::get<0>(info.param) + "_to_" + std::get<1>(info.param) +
+               "_" + XNumberText(std::get<2>(info.param)) + "x" +
+               XNumberText(std::get<3>(info.param))).CStr()).GetString();
     }
 );
 
@@ -210,7 +211,7 @@ INSTANTIATE_TEST_SUITE_P(
 //==============================================================================
 
 class BlitEngine16To32MatrixTest : public BlitEngineMatrixTest,
-    public ::testing::WithParamInterface<std::tuple<std::string, std::string, int, int>> {};
+    public ::testing::WithParamInterface<std::tuple<XText, XText, int, int>> {};
 
 TEST_P(BlitEngine16To32MatrixTest, ConversionWorks) {
     auto [srcName, dstName, width, height] = GetParam();
@@ -250,9 +251,9 @@ INSTANTIATE_TEST_SUITE_P(
         ::testing::Values(1, 8, 16)
     ),
     [](const auto& info) {
-        return std::get<0>(info.param) + "_to_" + std::get<1>(info.param) +
-               "_" + std::to_string(std::get<2>(info.param)) + "x" +
-               std::to_string(std::get<3>(info.param));
+        return (::testing::Message() << (std::get<0>(info.param) + "_to_" + std::get<1>(info.param) +
+               "_" + XNumberText(std::get<2>(info.param)) + "x" +
+               XNumberText(std::get<3>(info.param))).CStr()).GetString();
     }
 );
 
@@ -261,7 +262,7 @@ INSTANTIATE_TEST_SUITE_P(
 //==============================================================================
 
 class BlitEngine24BitMatrixTest : public BlitEngineMatrixTest,
-    public ::testing::WithParamInterface<std::tuple<std::string, std::string, int, int>> {};
+    public ::testing::WithParamInterface<std::tuple<XText, XText, int, int>> {};
 
 TEST_P(BlitEngine24BitMatrixTest, ConversionWorks) {
     auto [srcName, dstName, width, height] = GetParam();
@@ -298,9 +299,9 @@ INSTANTIATE_TEST_SUITE_P(
         ::testing::Values(1, 8, 16)
     ),
     [](const auto& info) {
-        return std::get<0>(info.param) + "_to_" + std::get<1>(info.param) +
-               "_" + std::to_string(std::get<2>(info.param)) + "x" +
-               std::to_string(std::get<3>(info.param));
+        return (::testing::Message() << (std::get<0>(info.param) + "_to_" + std::get<1>(info.param) +
+               "_" + XNumberText(std::get<2>(info.param)) + "x" +
+               XNumberText(std::get<3>(info.param))).CStr()).GetString();
     }
 );
 
@@ -309,7 +310,7 @@ INSTANTIATE_TEST_SUITE_P(
 //==============================================================================
 
 class BlitEngine16To16MatrixTest : public BlitEngineMatrixTest,
-    public ::testing::WithParamInterface<std::tuple<std::string, std::string, int, int>> {};
+    public ::testing::WithParamInterface<std::tuple<XText, XText, int, int>> {};
 
 TEST_P(BlitEngine16To16MatrixTest, ConversionWorks) {
     auto [srcName, dstName, width, height] = GetParam();
@@ -352,9 +353,9 @@ INSTANTIATE_TEST_SUITE_P(
         ::testing::Values(1, 8)
     ),
     [](const auto& info) {
-        return std::get<0>(info.param) + "_to_" + std::get<1>(info.param) +
-               "_" + std::to_string(std::get<2>(info.param)) + "x" +
-               std::to_string(std::get<3>(info.param));
+        return (::testing::Message() << (std::get<0>(info.param) + "_to_" + std::get<1>(info.param) +
+               "_" + XNumberText(std::get<2>(info.param)) + "x" +
+               XNumberText(std::get<3>(info.param))).CStr()).GetString();
     }
 );
 
@@ -363,7 +364,7 @@ INSTANTIATE_TEST_SUITE_P(
 //==============================================================================
 
 class BlitEnginePalettedMatrixTest : public BlitEngineMatrixTest,
-    public ::testing::WithParamInterface<std::tuple<std::string, int, int>> {};
+    public ::testing::WithParamInterface<std::tuple<XText, int, int>> {};
 
 TEST_P(BlitEnginePalettedMatrixTest, PalettedTo32BitWorks) {
     auto [dstName, width, height] = GetParam();
@@ -410,9 +411,9 @@ INSTANTIATE_TEST_SUITE_P(
         ::testing::Values(1, 8, 16)
     ),
     [](const auto& info) {
-        return "Paletted_to_" + std::get<0>(info.param) +
-               "_" + std::to_string(std::get<1>(info.param)) + "x" +
-               std::to_string(std::get<2>(info.param));
+        return (::testing::Message() << ("Paletted_to_" + std::get<0>(info.param) +
+               "_" + XNumberText(std::get<1>(info.param)) + "x" +
+               XNumberText(std::get<2>(info.param))).CStr()).GetString();
     }
 );
 
@@ -421,7 +422,7 @@ INSTANTIATE_TEST_SUITE_P(
 //==============================================================================
 
 class BlitEngineStrideMatrixTest : public BlitEngineMatrixTest,
-    public ::testing::WithParamInterface<std::tuple<std::string, std::string, int>> {};
+    public ::testing::WithParamInterface<std::tuple<XText, XText, int>> {};
 
 TEST_P(BlitEngineStrideMatrixTest, PaddedStrideWorks) {
     auto [srcName, dstName, padding] = GetParam();
@@ -438,12 +439,12 @@ TEST_P(BlitEngineStrideMatrixTest, PaddedStrideWorks) {
     int srcStride = width * srcFormat.bytesPerPixel + padding;
     int dstStride = width * dstFormat.bytesPerPixel + padding;
 
-    std::vector<XBYTE> srcBuf(srcStride * height, 0xCD);
-    std::vector<XBYTE> dstBuf(dstStride * height, 0xCD);
+    XBuffer<XBYTE> srcBuf(srcStride * height, 0xCD);
+    XBuffer<XBYTE> dstBuf(dstStride * height, 0xCD);
 
     // Fill source pixel data only
     for (int y = 0; y < height; ++y) {
-        XBYTE* row = srcBuf.data() + y * srcStride;
+        XBYTE* row = srcBuf.Data() + y * srcStride;
         for (int x = 0; x < width; ++x) {
             if (srcFormat.bytesPerPixel == 4) {
                 reinterpret_cast<XDWORD*>(row)[x] = 0xFFAABBCC;
@@ -457,8 +458,8 @@ TEST_P(BlitEngineStrideMatrixTest, PaddedStrideWorks) {
         }
     }
 
-    auto srcDesc = srcFormat.factory(width, height, srcBuf.data());
-    auto dstDesc = dstFormat.factory(width, height, dstBuf.data());
+    auto srcDesc = srcFormat.factory(width, height, srcBuf.Data());
+    auto dstDesc = dstFormat.factory(width, height, dstBuf.Data());
     srcDesc.BytesPerLine = srcStride;
     dstDesc.BytesPerLine = dstStride;
 
@@ -466,7 +467,7 @@ TEST_P(BlitEngineStrideMatrixTest, PaddedStrideWorks) {
 
     // Check that padding bytes are still sentinel values
     for (int y = 0; y < height; ++y) {
-        const XBYTE* row = dstBuf.data() + y * dstStride;
+        const XBYTE* row = dstBuf.Data() + y * dstStride;
         for (int p = width * dstFormat.bytesPerPixel; p < dstStride; ++p) {
             EXPECT_EQ(0xCD, row[p])
                 << "Padding overwritten at row " << y << ", byte " << p
@@ -484,8 +485,8 @@ INSTANTIATE_TEST_SUITE_P(
         ::testing::Values(4, 16, 32)
     ),
     [](const auto& info) {
-        return std::get<0>(info.param) + "_to_" + std::get<1>(info.param) +
-               "_pad" + std::to_string(std::get<2>(info.param));
+        return (::testing::Message() << (std::get<0>(info.param) + "_to_" + std::get<1>(info.param) +
+               "_pad" + XNumberText(std::get<2>(info.param))).CStr()).GetString();
     }
 );
 

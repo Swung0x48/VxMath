@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstddef>
@@ -134,7 +135,7 @@ static PRSamples PRFootprint(PRFn fn) {
 }
 #endif
 #ifndef VX_POINT_RAY_NATIVE_PROBE
-static void PRCheck(PRSamples r){EXPECT_EQ(r.errors,0)<<"values="<<r.valueErrors<<" parameters="<<r.parameterErrors<<" changed inputs="<<r.inputErrors;::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",std::to_string(r.digest));}
+static void PRCheck(PRSamples r){EXPECT_EQ(r.errors,0)<<"values="<<r.valueErrors<<" parameters="<<r.parameterErrors<<" changed inputs="<<r.inputErrors;::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",XNumberText(r.digest).CStr());}
 #define PR_TESTS(prefix,fn) \
 TEST(PointRayDistanceReference,prefix##AffineGridAndOptionalParameter){PRCheck(PRGrid(fn));} \
 TEST(PointRayDistanceReference,prefix##NonzeroDirectionAcrossFloatRange){PRCheck(PRDirectionScales(fn));} \

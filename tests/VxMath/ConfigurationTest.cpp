@@ -1,6 +1,6 @@
+#include "XText.h"
 #include <gtest/gtest.h>
 #include <cstdio>
-#include <string>
 
 #include "VxConfiguration.h"
 
@@ -60,10 +60,10 @@ protected:
 };
 
 // Helper function to create a test configuration file
-void CreateTestConfigFile(const std::string &filename, const std::string &content) {
-    FILE *fp = fopen(filename.c_str(), "wb");
+void CreateTestConfigFile(const XText &filename, const XText &content) {
+    FILE *fp = fopen(filename.CStr(), "wb");
     if (fp) {
-        fwrite(content.c_str(), sizeof(char), content.size(), fp);
+        fwrite(content.CStr(), sizeof(char), content.Size(), fp);
         fclose(fp);
     }
 }
@@ -382,7 +382,7 @@ TEST_F(VxConfigurationTest, BuildFromMemoryKeepsDottedTagNamesLiteral) {
 }
 
 TEST_F(VxConfigurationTest, BuildFromFile) {
-    const std::string configContent =
+    const XText configContent =
         "# Test configuration file\n"
         "FileKey = FileValue\n"
         "\n"
@@ -426,17 +426,17 @@ TEST_F(VxConfigurationTest, SaveToFile) {
     ASSERT_GT(fileSize, 0);
 
     // Read content
-    std::string content(static_cast<size_t>(fileSize), '\0');
-    const size_t bytesRead = fread(&content[0], sizeof(char), content.size(), file);
+    XText content(static_cast<size_t>(fileSize), '\0');
+    const size_t bytesRead = fread(&content[0], sizeof(char), content.Size(), file);
     fclose(file);
-    ASSERT_EQ(bytesRead, content.size());
+    ASSERT_EQ(bytesRead, content.Size());
 
-    EXPECT_FALSE(content.empty());
-    EXPECT_NE(content.find("RootKey = RootValue"), std::string::npos);
-    EXPECT_NE(content.find("<Section1>"), std::string::npos);
-    EXPECT_NE(content.find("</Section1>"), std::string::npos);
-    EXPECT_NE(content.find("Key1 = Value1"), std::string::npos);
-    EXPECT_NE(content.find("Key2 = 42"), std::string::npos);
+    EXPECT_FALSE(content.IsEmpty());
+    EXPECT_NE(content.Find("RootKey = RootValue"), XText::NPos);
+    EXPECT_NE(content.Find("<Section1>"), XText::NPos);
+    EXPECT_NE(content.Find("</Section1>"), XText::NPos);
+    EXPECT_NE(content.Find("Key1 = Value1"), XText::NPos);
+    EXPECT_NE(content.Find("Key2 = 42"), XText::NPos);
 }
 
 TEST_F(VxConfigurationTest, Clear) {

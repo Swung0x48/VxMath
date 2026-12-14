@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstdio>
@@ -141,7 +142,7 @@ static const PIFn piPublic[] = {VxIntersect::RayPlane, VxIntersect::RayPlaneCull
 static void PICheck(PIResults r) {
     EXPECT_EQ(r.errors, 0);
     ::testing::Test::RecordProperty("samples", r.samples);
-    ::testing::Test::RecordProperty("digest", std::to_string(r.digest));
+    ::testing::Test::RecordProperty("digest", XNumberText(r.digest).CStr());
 }
 TEST(PlaneIntersectionReference, ScalarOrdinaryGeometryAndOutputMutation) { PICheck(PIOrdinary(piScalar)); }
 TEST(PlaneIntersectionReference, ScalarThresholdsAndUnroundedParameter) { PICheck(PIBoundaries(piScalar)); }

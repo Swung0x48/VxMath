@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 #include <cmath>
 #include <random>
-#include <vector>
 #include <memory>
 #include "VxMatrix.h"
 #include "VxVector.h"

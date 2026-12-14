@@ -9,10 +9,10 @@
 #ifndef VXMATH_TEST_PROPERTY_TESTING_H
 #define VXMATH_TEST_PROPERTY_TESTING_H
 
+#include "XText.h"
 #include <gtest/gtest.h>
 #include <functional>
-#include <string>
-#include <sstream>
+
 
 #include "VxMath.h"
 #include "VxMathTestTolerances.h"
@@ -37,7 +37,7 @@ namespace VxMathTest {
  */
 template<typename T>
 void TestProperty(
-    const std::string& propName,
+    const XText& propName,
     std::function<::testing::AssertionResult(const T&)> property,
     std::function<T(RandomGenerator&)> generator,
     int iterations = 100,
@@ -72,7 +72,7 @@ void TestProperty(
  */
 template<typename T1, typename T2>
 void TestProperty2(
-    const std::string& propName,
+    const XText& propName,
     std::function<::testing::AssertionResult(const T1&, const T2&)> property,
     std::function<T1(RandomGenerator&)> gen1,
     std::function<T2(RandomGenerator&)> gen2,

@@ -1,44 +1,44 @@
+#include "XBuffer.h"
+#include "XText.h"
+#include "XPathText.h"
 #include <gtest/gtest.h>
-
 #include "VxMath.h"
 #include "TemporaryDirectory.h"
-
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
-#include <string>
-#include <vector>
+
 
 static constexpr size_t kLegacyWindowsPathLimit = 260;
 
 struct VxDirectoryTestContext {
-    std::vector<std::string> names;
+    XBuffer<XText> names;
 };
 
 static XBOOL CollectEntry(const VxDirectoryEntry *entry, void *userData) {
     VxDirectoryTestContext *context = static_cast<VxDirectoryTestContext *>(userData);
-    context->names.push_back(entry->Name.CStr());
+    context->names.PushBack(entry->Name.CStr());
     return TRUE;
 }
 
 static std::filesystem::path ToLongFilesystemPath(const std::filesystem::path &path) {
 #if defined(_WIN32)
-    std::string absolute = std::filesystem::absolute(path).string();
+    XText absolute = XPathText(std::filesystem::absolute(path));
     std::replace(absolute.begin(), absolute.end(), '/', '\\');
-    if (absolute.rfind("\\\\?\\", 0) != 0)
+    if (absolute.Find("\\\\?\\") != 0)
         absolute = "\\\\?\\" + absolute;
-    return std::filesystem::path(absolute);
+    return std::filesystem::path(absolute.CStr());
 #else
     return path;
 #endif
 }
 
-static std::string ToRuntimePath(const std::filesystem::path &path) {
+static XText ToRuntimePath(const std::filesystem::path &path) {
 #if defined(_WIN32)
-    return ToLongFilesystemPath(path).string();
+    return XPathText(ToLongFilesystemPath(path));
 #else
-    return path.string();
+    return XPathText(path);
 #endif
 }
 
@@ -62,31 +62,31 @@ protected:
 static std::filesystem::path BuildLongDirectory(const std::filesystem::path &root, const char *leafName) {
     std::filesystem::path dir = root;
     int index = 0;
-    while (ToRuntimePath(dir / leafName).size() <= kLegacyWindowsPathLimit + 32) {
-        dir /= std::string("segment ") + std::to_string(index++) + "_" + std::string(32, 'x');
+    while (ToRuntimePath(dir / leafName).Size() <= kLegacyWindowsPathLimit + 32) {
+        dir /= (XText("segment ") + XNumberText(index++) + "_" + XText(32, 'x')).CStr();
     }
     return dir;
 }
 
 static const char *kVxConfigTestBase = "Software\\Virtools\\UserConfig\\NeMo2Test";
 
-static std::vector<char> MakeRegistryFilePathBuffer() {
+static XBuffer<char> MakeRegistryFilePathBuffer() {
     XString configPath;
     if (!VxGetUserConfigPath(nullptr, configPath))
-        return std::vector<char>();
+        return XBuffer<char>();
 
     XString registryPath = configPath;
     registryPath << "registry.ini";
-    return std::vector<char>((size_t)registryPath.Length() + 1u, '\0');
+    return XBuffer<char>((size_t)registryPath.Length() + 1u, '\0');
 }
 
 static XBOOL LoadRegistryConfig(VxConfiguration &config) {
-    std::vector<char> path = MakeRegistryFilePathBuffer();
-    if (path.empty() || !VxConfig::GetRegistryFilePath(path.data(), path.size()))
+    XBuffer<char> path = MakeRegistryFilePathBuffer();
+    if (path.IsEmpty() || !VxConfig::GetRegistryFilePath(path.Data(), path.Size()))
         return FALSE;
     XString error;
     int line = 0;
-    return config.BuildFromFile(path.data(), line, error);
+    return config.BuildFromFile(path.Data(), line, error);
 }
 
 TEST(VxConfigRegistryTest, TypedRoundTripAndDelete) {
@@ -198,20 +198,20 @@ TEST(VxConfigRegistryTest, DeletingEntryRemovesTypeMetadata) {
 }
 
 TEST(VxConfigRegistryTest, RegistryFilePathUsesDefaultProfile) {
-    std::vector<char> path = MakeRegistryFilePathBuffer();
-    ASSERT_FALSE(path.empty());
-    ASSERT_TRUE(VxConfig::GetRegistryFilePath(path.data(), path.size()));
-    const std::string registryPath(path.data());
-    EXPECT_NE(registryPath.find("NeMo2"), std::string::npos);
-    EXPECT_NE(registryPath.find("registry.ini"), std::string::npos);
+    XBuffer<char> path = MakeRegistryFilePathBuffer();
+    ASSERT_FALSE(path.IsEmpty());
+    ASSERT_TRUE(VxConfig::GetRegistryFilePath(path.Data(), path.Size()));
+    const XText registryPath(path.Data());
+    EXPECT_NE(registryPath.Find("NeMo2"), XText::NPos);
+    EXPECT_NE(registryPath.Find("registry.ini"), XText::NPos);
 }
 
 TEST(VxConfigRegistryTest, RegistryFilePathRejectsSmallBufferWithoutOverflow) {
-    std::vector<char> storage(256, 'Z');
-    char *path = storage.data() + 32;
+    XBuffer<char> storage(256, 'Z');
+    char *path = storage.Data() + 32;
 
     EXPECT_FALSE(VxConfig::GetRegistryFilePath(path, 4));
-    for (size_t i = 0; i < storage.size(); ++i)
+    for (size_t i = 0; i < storage.Size(); ++i)
         EXPECT_EQ(storage[i], 'Z') << "Unexpected write at offset " << i;
 }
 
@@ -222,10 +222,10 @@ TEST(VxPlatformFunctionsTest, CurrentDirectoryAndApplicationBasePathAreSeparate)
     XString modulePath = VxGetModuleFileName(nullptr);
     ASSERT_FALSE(modulePath.IsEmpty());
 
-    std::vector<char> base((size_t)modulePath.Length() + 1u, '\0');
-    ASSERT_TRUE(VxGetApplicationBasePath(base.data(), base.size()));
+    XBuffer<char> base((size_t)modulePath.Length() + 1u, '\0');
+    ASSERT_TRUE(VxGetApplicationBasePath(base.Data(), base.Size()));
     EXPECT_TRUE(std::filesystem::exists(currentDirectory.CStr()));
-    EXPECT_TRUE(std::filesystem::exists(base.data()));
+    EXPECT_TRUE(std::filesystem::exists(base.Data()));
 }
 
 TEST_F(VxPlatformDirectoryTest, FileDirectoryCopyDeleteAndList) {
@@ -238,17 +238,17 @@ TEST_F(VxPlatformDirectoryTest, FileDirectoryCopyDeleteAndList) {
         file << "content";
     }
 
-    ASSERT_TRUE(VxDirectoryExists(root.string().c_str()));
-    ASSERT_TRUE(VxFileExists(src.string().c_str()));
-    ASSERT_TRUE(VxCopyFile(src.string().c_str(), dst.string().c_str(), TRUE));
-    ASSERT_TRUE(VxFileExists(dst.string().c_str()));
+    ASSERT_TRUE(VxDirectoryExists(XPathText(root).CStr()));
+    ASSERT_TRUE(VxFileExists(XPathText(src).CStr()));
+    ASSERT_TRUE(VxCopyFile(XPathText(src).CStr(), XPathText(dst).CStr(), TRUE));
+    ASSERT_TRUE(VxFileExists(XPathText(dst).CStr()));
 
     VxDirectoryTestContext context;
-    ASSERT_TRUE(VxListDirectory(root.string().c_str(), "*.txt", FALSE, CollectEntry, &context));
-    EXPECT_GE(context.names.size(), 2u);
+    ASSERT_TRUE(VxListDirectory(XPathText(root).CStr(), "*.txt", FALSE, CollectEntry, &context));
+    EXPECT_GE(context.names.Size(), 2u);
 
-    EXPECT_TRUE(VxDeleteFile(dst.string().c_str()));
-    EXPECT_FALSE(VxFileExists(dst.string().c_str()));
+    EXPECT_TRUE(VxDeleteFile(XPathText(dst).CStr()));
+    EXPECT_FALSE(VxFileExists(XPathText(dst).CStr()));
 }
 
 TEST_F(VxPlatformDirectoryTest, ListDirectoryHandlesLongDirectoryPath) {
@@ -256,7 +256,7 @@ TEST_F(VxPlatformDirectoryTest, ListDirectoryHandlesLongDirectoryPath) {
     const std::filesystem::path longDir = BuildLongDirectory(root, "listed.txt");
     std::error_code error;
     std::filesystem::create_directories(ToLongFilesystemPath(longDir), error);
-    ASSERT_FALSE(error) << "Failed to create long test directory: " << error.message();
+    ASSERT_FALSE(error) << "Failed to create long test directory: " << XErrorText(error);
 
     const std::filesystem::path file = longDir / "listed.txt";
     {
@@ -266,7 +266,7 @@ TEST_F(VxPlatformDirectoryTest, ListDirectoryHandlesLongDirectoryPath) {
     }
 
     VxDirectoryTestContext context;
-    ASSERT_TRUE(VxListDirectory(ToRuntimePath(longDir).c_str(), "*.txt", FALSE, CollectEntry, &context));
+    ASSERT_TRUE(VxListDirectory(ToRuntimePath(longDir).CStr(), "*.txt", FALSE, CollectEntry, &context));
     EXPECT_NE(std::find(context.names.begin(), context.names.end(), "listed.txt"), context.names.end());
 }
 

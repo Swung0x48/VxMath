@@ -9,10 +9,10 @@
  * - Dispatch table validity
  */
 
+#include "XBuffer.h"
 #include <gtest/gtest.h>
 #include <cstdint>
 #include <cstring>
-
 #include "VxSIMD.h"
 #include "VxAtomic.h"
 #include "SIMDTestCommon.h"
@@ -140,16 +140,16 @@ protected:
         for (void* ptr : m_allocated) {
             VxDeleteAligned(ptr);
         }
-        m_allocated.clear();
+        m_allocated.Clear();
     }
 
     void* AllocAndTrack(size_t size, size_t alignment) {
         void* ptr = VxNewAligned(size, alignment);
-        if (ptr) m_allocated.push_back(ptr);
+        if (ptr) m_allocated.PushBack(ptr);
         return ptr;
     }
 
-    std::vector<void*> m_allocated;
+    XBuffer<void*> m_allocated;
 };
 
 TEST_F(SIMDAlignedMemoryTest, VxNewAligned_ReturnsAligned16) {

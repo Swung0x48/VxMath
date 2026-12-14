@@ -10,30 +10,31 @@
 // 5. Proper resource (file handle) release upon destruction.
 //
 
+#include "XText.h"
+#include "XPathText.h"
 #include "VxMath.h"
 #include "TemporaryDirectory.h"
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <fstream>
-#include <string>
-#include <vector>
+
 
 // Use std::filesystem for test I/O; it is more reliable across platforms.
 
 // Helper function to create a file with specific content
-void CreateFileWithContent(const std::string& path, const std::string& content) {
-    std::ofstream file(path, std::ios::out | std::ios::binary | std::ios::trunc);
+void CreateFileWithContent(const XText& path, const XText& content) {
+    std::ofstream file(path.CStr(), std::ios::out | std::ios::binary | std::ios::trunc);
     if (!file) {
-        throw std::runtime_error(std::string("Failed to open file for writing: ") + path);
+        throw std::runtime_error((XText("Failed to open file for writing: ") + path).CStr());
     }
-    file.write(content.c_str(), content.length());
+    file.write(content.CStr(), content.Size());
     file.flush();
     file.close();
 }
 
 // Helper function to remove a file
-void RemoveFile(const std::string& path) {
-    std::remove(path.c_str());
+void RemoveFile(const XText& path) {
+    std::remove(path.CStr());
 }
 
 // A test fixture for managing a temporary directory for file I/O tests
@@ -48,57 +49,57 @@ protected:
     // This function is called after each test is run
     void TearDown() override {
         std::error_code ec;
-        if (!temp_dir.empty())
-            std::filesystem::remove_all(temp_dir, ec);
+        if (!temp_dir.IsEmpty())
+            std::filesystem::remove_all(temp_dir.CStr(), ec);
     }
 
     // Helper to get the full path for a file in our temp directory
-    std::string GetFullPath(const std::string& filename) const {
-        return (std::filesystem::path(temp_dir) / filename).string();
+    XText GetFullPath(const XText& filename) const {
+        return XPathText((std::filesystem::path(temp_dir.CStr()) / filename.CStr()));
     }
 
 protected:
     TemporaryDirectory m_directory;
-    std::string temp_dir;
+    XText temp_dir;
 };
 
 // Test Case 1: Successful mapping of a valid, non-empty file
 TEST_F(VxMemoryMappedFileTest, MapsValidFileSuccessfully) {
-    const std::string filename = GetFullPath("test.txt");
-    const std::string content = "Hello Mapped World!";
+    const XText filename = GetFullPath("test.txt");
+    const XText content = "Hello Mapped World!";
     CreateFileWithContent(filename, content);
 
     {
         std::error_code ec;
-        const auto size = std::filesystem::file_size(filename, ec);
-        ASSERT_FALSE(ec) << "Failed to stat test file for sanity check: " << filename << " (" << ec.message() << ")";
-        ASSERT_EQ(static_cast<size_t>(size), content.length()) << "Sanity check: file size mismatch before mapping.";
+        const auto size = std::filesystem::file_size(filename.CStr(), ec);
+        ASSERT_FALSE(ec) << "Failed to stat test file for sanity check: " << filename << " (" << XErrorText(ec) << ")";
+        ASSERT_EQ(static_cast<size_t>(size), content.Size()) << "Sanity check: file size mismatch before mapping.";
     }
 
     // Construct the object with the path to the valid file
-    VxMemoryMappedFile mmf(const_cast<char*>(filename.c_str()));
+    VxMemoryMappedFile mmf(const_cast<char*>(filename.CStr()));
 
     // 1. Verify the mapping was successful
     ASSERT_TRUE(mmf.IsValid()) << "MMF should be valid for an existing file. ErrorType=" << (int)mmf.GetErrorType() << " FileSize=" << mmf.GetFileSize();
     ASSERT_EQ(mmf.GetErrorType(), VxMMF_NoError) << "Error type should be NoError for a successful mapping.";
 
     // 2. Verify the file size is reported correctly
-    ASSERT_EQ(mmf.GetFileSize(), content.length()) << "Reported file size should match actual content length.";
+    ASSERT_EQ(mmf.GetFileSize(), content.Size()) << "Reported file size should match actual content length.";
 
     // 3. Verify the memory content is correct
     void* base_ptr = mmf.GetBase();
     ASSERT_NE(base_ptr, nullptr) << "Base pointer should not be null for a valid mapping.";
 
     // Compare the memory content with the original string
-    EXPECT_EQ(0, memcmp(base_ptr, content.c_str(), content.length())) << "Memory content does not match file content.";
+    EXPECT_EQ(0, memcmp(base_ptr, content.CStr(), content.Size())) << "Memory content does not match file content.";
 }
 
 // Test Case 2: Handling of zero-byte (empty) files
 TEST_F(VxMemoryMappedFileTest, HandlesEmptyFileGracefully) {
-    const std::string filename = GetFullPath("empty.txt");
+    const XText filename = GetFullPath("empty.txt");
     CreateFileWithContent(filename, ""); // Create a 0-byte file
 
-    VxMemoryMappedFile mmf(const_cast<char*>(filename.c_str()));
+    VxMemoryMappedFile mmf(const_cast<char*>(filename.CStr()));
 
     // 1. Verify the mapping is considered valid
     ASSERT_FALSE(mmf.IsValid()) << "MMF should not be valid for an empty file.";
@@ -113,10 +114,10 @@ TEST_F(VxMemoryMappedFileTest, HandlesEmptyFileGracefully) {
 
 // Test Case 3: Error handling for non-existent files
 TEST_F(VxMemoryMappedFileTest, FailsGracefullyForNonExistentFile) {
-    const std::string filename = GetFullPath("non_existent_file.txt");
+    const XText filename = GetFullPath("non_existent_file.txt");
 
     // Attempt to map a file that does not exist
-    VxMemoryMappedFile mmf(const_cast<char*>(filename.c_str()));
+    VxMemoryMappedFile mmf(const_cast<char*>(filename.CStr()));
 
     // 1. Verify the mapping is marked as invalid
     ASSERT_FALSE(mmf.IsValid()) << "MMF should be invalid for a non-existent file.";
@@ -132,9 +133,9 @@ TEST_F(VxMemoryMappedFileTest, FailsGracefullyForNonExistentFile) {
 // Test Case 4: Error handling when trying to map a directory
 TEST_F(VxMemoryMappedFileTest, FailsGracefullyForDirectoryPath) {
     // Use the path to the temporary directory itself
-    const std::string& directory_path = temp_dir;
+    const XText& directory_path = temp_dir;
 
-    VxMemoryMappedFile mmf(const_cast<char*>(directory_path.c_str()));
+    VxMemoryMappedFile mmf(const_cast<char*>(directory_path.CStr()));
 
     // 1. Verify the mapping is invalid
     ASSERT_FALSE(mmf.IsValid()) << "MMF should be invalid when given a directory path.";
@@ -149,25 +150,25 @@ TEST_F(VxMemoryMappedFileTest, FailsGracefullyForDirectoryPath) {
 
 // Test Case 5: Ensure resources are released upon destruction
 TEST_F(VxMemoryMappedFileTest, DestructorReleasesFileHandle) {
-    const std::string filename = GetFullPath("test.txt");
+    const XText filename = GetFullPath("test.txt");
     CreateFileWithContent(filename, "File to be deleted.");
 
     {
         std::error_code ec;
-        const auto size = std::filesystem::file_size(filename, ec);
-        ASSERT_FALSE(ec) << "Failed to stat test file for sanity check: " << filename << " (" << ec.message() << ")";
+        const auto size = std::filesystem::file_size(filename.CStr(), ec);
+        ASSERT_FALSE(ec) << "Failed to stat test file for sanity check: " << filename << " (" << XErrorText(ec) << ")";
         ASSERT_GT(size, 0u) << "Sanity check: expected non-empty file.";
     }
 
     {
         // Create the MMF object in a limited scope
-        VxMemoryMappedFile mmf(const_cast<char*>(filename.c_str()));
+        VxMemoryMappedFile mmf(const_cast<char*>(filename.CStr()));
         ASSERT_TRUE(mmf.IsValid()) << "File must be mapped correctly before testing destruction. ErrorType=" << (int)mmf.GetErrorType() << " FileSize=" << mmf.GetFileSize();
     } // mmf is destroyed here, its destructor runs
 
     // After the MMF object is destroyed, we should be able to delete the file.
     // If the file handle was not released, this would fail on some operating systems.
-    int remove_result = std::remove(filename.c_str());
+    int remove_result = std::remove(filename.CStr());
 
     ASSERT_EQ(remove_result, 0) << "File could not be deleted, suggesting the file handle was not released by the destructor.";
 }
@@ -180,11 +181,11 @@ TEST_F(VxMemoryMappedFileTest, DestructorHandlesInvalidStateSafely) {
 
     const auto filename = GetFullPath("missing.txt");
     {
-        VxMemoryMappedFile mmf(const_cast<char*>(filename.c_str()));
+        VxMemoryMappedFile mmf(const_cast<char*>(filename.CStr()));
         ASSERT_FALSE(mmf.IsValid());
     } // Destructor runs here
     CreateFileWithContent(filename, "available after failed mapping");
-    VxMemoryMappedFile next(const_cast<char*>(filename.c_str()));
+    VxMemoryMappedFile next(const_cast<char*>(filename.CStr()));
     ASSERT_TRUE(next.IsValid());
     EXPECT_EQ(next.GetFileSize(), strlen("available after failed mapping"));
     EXPECT_EQ(memcmp(next.GetBase(), "available after failed mapping", next.GetFileSize()), 0);

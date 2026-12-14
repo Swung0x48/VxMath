@@ -1,3 +1,4 @@
+#include "XBuffer.h"
 #include <gtest/gtest.h>
 #include <cmath>
 #include "VxQuaternion.h"
@@ -1263,16 +1264,16 @@ class VxQuaternionStressTest : public ::testing::Test {
 protected:
     void SetUp() override {
         // Set up various quaternions for stress testing
-        test_quaternions.clear();
+        test_quaternions.Clear();
         
         // Add identity
-        test_quaternions.push_back(VxQuaternion());
+        test_quaternions.PushBack(VxQuaternion());
         
         // Add various rotations
         for (float angle = 0.0f; angle < 2.0f * PI; angle += PI / 8.0f) {
-            test_quaternions.push_back(VxQuaternion(VxVector(1.0f, 0.0f, 0.0f), angle));
-            test_quaternions.push_back(VxQuaternion(VxVector(0.0f, 1.0f, 0.0f), angle));
-            test_quaternions.push_back(VxQuaternion(VxVector(0.0f, 0.0f, 1.0f), angle));
+            test_quaternions.PushBack(VxQuaternion(VxVector(1.0f, 0.0f, 0.0f), angle));
+            test_quaternions.PushBack(VxQuaternion(VxVector(0.0f, 1.0f, 0.0f), angle));
+            test_quaternions.PushBack(VxQuaternion(VxVector(0.0f, 0.0f, 1.0f), angle));
         }
         
         // Add some arbitrary axis rotations
@@ -1285,17 +1286,17 @@ protected:
         
         for (const auto& axis : arbitrary_axes) {
             for (float angle = 0.0f; angle < 2.0f * PI; angle += PI / 4.0f) {
-                test_quaternions.push_back(VxQuaternion(axis, angle));
+                test_quaternions.PushBack(VxQuaternion(axis, angle));
             }
         }
     }
     
-    std::vector<VxQuaternion> test_quaternions;
+    XBuffer<VxQuaternion> test_quaternions;
 };
 
 TEST_F(VxQuaternionStressTest, MassConversionConsistency) {
     // Test that all conversions remain consistent
-    for (size_t i = 0; i < test_quaternions.size(); ++i) {
+    for (size_t i = 0; i < test_quaternions.Size(); ++i) {
         VxQuaternion& q = test_quaternions[i];
         
         // Convert to matrix and back
@@ -1335,8 +1336,8 @@ TEST_F(VxQuaternionStressTest, MassConversionConsistency) {
 
 TEST_F(VxQuaternionStressTest, MassInterpolationTest) {
     // Test Slerp with many quaternion pairs
-    for (size_t i = 0; i < test_quaternions.size(); ++i) {
-        for (size_t j = i + 1; j < test_quaternions.size() && j < i + 5; ++j) {
+    for (size_t i = 0; i < test_quaternions.Size(); ++i) {
+        for (size_t j = i + 1; j < test_quaternions.Size() && j < i + 5; ++j) {
             VxQuaternion q1 = test_quaternions[i];
             VxQuaternion q2 = test_quaternions[j];
             
@@ -1370,7 +1371,7 @@ TEST_F(VxQuaternionStressTest, ChainedMultiplicationStability) {
     // Test that chained multiplications remain stable
     VxQuaternion accumulated = VxQuaternion(); // Start with identity
     
-    for (size_t i = 0; i < 20 && i < test_quaternions.size(); ++i) {
+    for (size_t i = 0; i < 20 && i < test_quaternions.Size(); ++i) {
         VxQuaternion q = test_quaternions[i];
         q.Normalize();
         

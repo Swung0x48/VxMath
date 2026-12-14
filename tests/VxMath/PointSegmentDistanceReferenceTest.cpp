@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstddef>
@@ -149,7 +150,7 @@ static PSSamples PSFootprint(PSFn fn) {
 }
 #endif
 #ifndef VX_POINT_SEGMENT_NATIVE_PROBE
-static void PSCheck(PSSamples r){EXPECT_EQ(r.errors,0)<<"values="<<r.valueErrors<<" parameters="<<r.parameterErrors<<" changed inputs="<<r.inputErrors;::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",std::to_string(r.digest));}
+static void PSCheck(PSSamples r){EXPECT_EQ(r.errors,0)<<"values="<<r.valueErrors<<" parameters="<<r.parameterErrors<<" changed inputs="<<r.inputErrors;::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",XNumberText(r.digest).CStr());}
 #define PS_TESTS(prefix,fn) \
 TEST(PointSegmentDistanceReference,prefix##AffineGridAndOptionalParameter){PSCheck(PSGrid(fn));} \
 TEST(PointSegmentDistanceReference,prefix##NonzeroDirectionAcrossFloatRange){PSCheck(PSDirectionScales(fn));} \

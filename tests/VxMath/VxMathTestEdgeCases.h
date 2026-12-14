@@ -9,11 +9,10 @@
 #ifndef VXMATH_TEST_EDGE_CASES_H
 #define VXMATH_TEST_EDGE_CASES_H
 
-#include <vector>
+#include "XBuffer.h"
 #include <tuple>
 #include <cmath>
 #include <limits>
-
 #include "VxMath.h"
 
 namespace VxMathTest {
@@ -103,7 +102,7 @@ struct VectorEdgeCases {
     }
 
     /// Get all edge case vectors for comprehensive testing
-    static std::vector<VxVector> All() {
+    static XBuffer<VxVector> All() {
         return {
             Zero(), UnitX(), UnitY(), UnitZ(),
             NegUnitX(), NegUnitY(), NegUnitZ(),
@@ -115,11 +114,11 @@ struct VectorEdgeCases {
     }
 
     /// Get all edge case vectors including problematic ones
-    static std::vector<VxVector> AllIncludingInvalid() {
+    static XBuffer<VxVector> AllIncludingInvalid() {
         auto cases = All();
-        cases.push_back(Infinity());
-        cases.push_back(NegInfinity());
-        cases.push_back(NaN());
+        cases.PushBack(Infinity());
+        cases.PushBack(NegInfinity());
+        cases.PushBack(NaN());
         return cases;
     }
 };
@@ -237,7 +236,7 @@ struct MatrixEdgeCases {
     }
 
     /// Get all edge case matrices for comprehensive testing
-    static std::vector<VxMatrix> All() {
+    static XBuffer<VxMatrix> All() {
         return {
             Identity(), Singular(), NearSingular(),
             Reflection(), VerySmallScale(), VeryLargeScale(),
@@ -248,7 +247,7 @@ struct MatrixEdgeCases {
     }
 
     /// Get invertible matrices only
-    static std::vector<VxMatrix> Invertible() {
+    static XBuffer<VxMatrix> Invertible() {
         return {
             Identity(), Reflection(),
             Rotation90X(), Rotation180Z(),
@@ -322,7 +321,7 @@ struct QuaternionEdgeCases {
     }
 
     /// Get all edge case quaternions for comprehensive testing
-    static std::vector<VxQuaternion> All() {
+    static XBuffer<VxQuaternion> All() {
         return {
             Identity(), NearIdentity(),
             PureImaginary(), Rotation180X(),
@@ -333,9 +332,9 @@ struct QuaternionEdgeCases {
     }
 
     /// Get all including degenerate cases
-    static std::vector<VxQuaternion> AllIncludingInvalid() {
+    static XBuffer<VxQuaternion> AllIncludingInvalid() {
         auto cases = All();
-        cases.push_back(Zero());
+        cases.PushBack(Zero());
         return cases;
     }
 };

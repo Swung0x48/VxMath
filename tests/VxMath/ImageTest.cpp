@@ -1,6 +1,6 @@
+#include "XBuffer.h"
 #include <gtest/gtest.h>
 #include "VxMath.h"
-#include <vector>
 #include <cstdint>
 #include <cmath>
 
@@ -526,14 +526,14 @@ protected:
         for (auto ptr : allocated_buffers) {
             delete[] ptr;
         }
-        allocated_buffers.clear();
+        allocated_buffers.Clear();
     }
 
     // Helper to allocate memory and track it for cleanup
     uint8_t *AllocateBuffer(size_t size) {
         uint8_t *buffer = new uint8_t[size];
         memset(buffer, 0, size); // Initialize to zero
-        allocated_buffers.push_back(buffer);
+        allocated_buffers.PushBack(buffer);
         return buffer;
     }
 
@@ -560,7 +560,7 @@ protected:
     }
 
 private:
-    std::vector<uint8_t *> allocated_buffers;
+    XBuffer<uint8_t *> allocated_buffers;
 };
 
 TEST_F(ImageManipulationTest, VxDoBlit_IdenticalFormat) {
@@ -1210,18 +1210,18 @@ protected:
         for (auto ptr : allocated_buffers) {
             delete[] ptr;
         }
-        allocated_buffers.clear();
+        allocated_buffers.Clear();
     }
 
     uint8_t *AllocateBuffer(size_t size) {
         uint8_t *buffer = new uint8_t[size];
         memset(buffer, 0, size);
-        allocated_buffers.push_back(buffer);
+        allocated_buffers.PushBack(buffer);
         return buffer;
     }
 
 private:
-    std::vector<uint8_t *> allocated_buffers;
+    XBuffer<uint8_t *> allocated_buffers;
 };
 
 TEST_F(UtilityFunctionTest, VxFillStructure_4Bytes) {

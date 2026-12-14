@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstddef>
@@ -198,7 +199,7 @@ static RBSamples RBFootprint(RBBoolean boolean,RBDetailed detailed) {
 #ifndef VX_SEGMENT_BOX_NATIVE_PROBE
 static void RBCheck(RBSamples r) {
     EXPECT_EQ(r.errors,0)<<"return="<<r.codeErrors<<" points="<<r.pointErrors<<" normals="<<r.normalErrors<<" preservation="<<r.preservationErrors;
-    ::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",std::to_string(r.digest));
+    ::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",XNumberText(r.digest).CStr());
 }
 TEST(SegmentBoxReference, ScalarBooleanFaceEnumeration) {RBCheck(RBGrid(SegmentBoxCore<false>,nullptr));}
 TEST(SegmentBoxReference, ScalarDetailedFaceEnumeration) {RBCheck(RBGrid(nullptr,SegmentBoxDetailedCore<false>));}

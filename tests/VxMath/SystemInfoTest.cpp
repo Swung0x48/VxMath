@@ -1,3 +1,4 @@
+#include "XText.h"
 #include "gtest/gtest.h"
 #include "VxMath.h"
 #include <atomic>
@@ -20,10 +21,10 @@ TEST_F(SystemInfoTest, GetProcessorDescription_ReturnsNonEmptyString) {
     EXPECT_GT(strlen(description), 0);
     // It's a good sign if it contains a known CPU vendor name.
     // This is not a strict requirement but a good heuristic.
-    std::string desc_str(description);
-    bool has_known_vendor = (desc_str.find("Intel") != std::string::npos) ||
-        (desc_str.find("AMD") != std::string::npos) ||
-        (desc_str.find("ARM") != std::string::npos);
+    XText desc_str(description);
+    bool has_known_vendor = (desc_str.Find("Intel") != XText::NPos) ||
+        (desc_str.Find("AMD") != XText::NPos) ||
+        (desc_str.Find("ARM") != XText::NPos);
     // This may fail on very obscure CPUs, but is a reasonable check.
     // We print it for manual verification if the test fails.
     std::cout << "Processor Description: " << description << std::endl;

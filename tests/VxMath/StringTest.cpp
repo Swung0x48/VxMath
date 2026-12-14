@@ -1,7 +1,8 @@
+#include "XText.h"
+#include "XSortedArray.h"
 #include "gtest/gtest.h"
 #include "VxAtomic.h"
 #include "VxMath.h"
-#include <string> // Used for comparison
 
 // Helper to check the state of an XString
 void ExpectStringState(const XString& s, const char* expected_cstr, XWORD expected_length) {
@@ -188,26 +189,26 @@ TEST(XStringTest, AtFunction) {
 
 TEST(XStringTest, Iteration) {
     XString s("123");
-    std::string temp;
+    XText temp;
     for (char c : s) {
         temp += c;
     }
     EXPECT_EQ(temp, "123");
 }
 
-TEST(XStringTest, Cxx11StdStringInteropAndUtilities) {
-    std::string src("hello\0world", 11);
-    XString s(src);
+TEST(XStringTest, Cxx11EmbeddedNullAndUtilities) {
+    XText src("hello\0world", 11);
+    XString s{'h', 'e', 'l', 'l', 'o', '\0', 'w', 'o', 'r', 'l', 'd'};
 
-    EXPECT_EQ(static_cast<size_t>(s.Length()), src.size());
+    EXPECT_EQ(static_cast<size_t>(s.Length()), src.Size());
     EXPECT_FALSE(s.IsEmpty());
     EXPECT_STREQ(s.CStr(), "hello");
-    EXPECT_EQ(s.ToStdString(), src);
+    EXPECT_EQ(XText(s.CStr(), s.Length()), src);
 
     XString t;
-    t = src;
-    EXPECT_EQ(t.ToStdString(), src);
-    t << std::string("!");
+    t = s;
+    EXPECT_EQ(XText(t.CStr(), t.Length()), src);
+    t << "!";
     EXPECT_EQ(t.Back(), '!');
 
     // push_back / pop_back
@@ -222,11 +223,11 @@ TEST(XStringTest, Cxx11StdStringInteropAndUtilities) {
 
 TEST(XStringTest, Cxx11EmptyRangeForIsSafe) {
     XString s;
-    std::string temp;
+    XText temp;
     for (char c : s) {
         temp += c;
     }
-    EXPECT_TRUE(temp.empty());
+    EXPECT_TRUE(temp.IsEmpty());
 }
 #endif
 
@@ -366,9 +367,9 @@ TEST(XStringTest, SelfConcatenation) {
 }
 
 TEST(XStringTest, ConcatenationClampsToMaxLength) {
-    std::string large((size_t) XString::MAX_LENGTH + 128u, 'x');
+    XText large((size_t) XString::MAX_LENGTH + 128u, 'x');
     XString s;
-    s << large.c_str();
+    s << large.CStr();
     EXPECT_EQ(s.Length(), (XWORD) XString::MAX_LENGTH);
 }
 
@@ -432,9 +433,9 @@ TEST(XStringTest, SplitEmptyClearsOutput) {
 }
 
 TEST(XStringTest, ReplaceOverflowKeepsOriginal) {
-    std::string nearLimit((size_t) XString::MAX_LENGTH, 'a');
+    XText nearLimit((size_t) XString::MAX_LENGTH, 'a');
     XString s;
-    s = nearLimit.c_str();
+    s = nearLimit.CStr();
 
     const int replaced = s.Replace("a", "aa");
     EXPECT_EQ(replaced, 0);
@@ -474,7 +475,44 @@ TEST(XStringTest, BaseStringConversions) {
 }
 
 TEST(XStringTest, BaseStringConstructorClampsLengthToMax) {
-    std::string large((size_t) XString::MAX_LENGTH + 64u, 'x');
-    XBaseString base(large.c_str());
+    XText large((size_t) XString::MAX_LENGTH + 64u, 'x');
+    XBaseString base(large.CStr());
     EXPECT_EQ(base.Length(), (XWORD) XString::MAX_LENGTH);
+}
+
+TEST(XTextTest, LongTextAndEmbeddedZerosSurviveSelfAppend) {
+    XText text(70000, 'x');
+    text[1] = 0;
+    text += text;
+    EXPECT_EQ(140000u, text.Size());
+    EXPECT_EQ(0, text[70001]);
+    EXPECT_EQ('x', text[139999]);
+    EXPECT_EQ(0, text.CStr()[text.Size()]);
+    EXPECT_EQ(70000u, text.Find(XText("x\0x", 3), 1));
+}
+
+TEST(XBufferTest, NestedStorageSurvivesGrowthAndResizeInitializesSlots) {
+    XBuffer<XBuffer<int>> frames;
+    frames.PushBack({1, 2, 3});
+    const int *original = frames[0].Data();
+    for (int i = 0; i < 16; ++i) frames.PushBack({i});
+    EXPECT_EQ(original, frames[0].Data());
+    frames[0].Resize(1);
+    frames[0].Resize(3);
+    EXPECT_EQ(0, frames[0][2]);
+    frames[0].Assign(frames[0].begin(), frames[0].begin() + 1);
+    EXPECT_EQ(1, frames[0].Front());
+}
+
+TEST(XSortedArrayTest, KeepsUniqueKeysInOrder) {
+    XSortedMap<int, XText> names;
+    names[4] = "four";
+    names[1] = "one";
+    names[3] = "three";
+    names[4] = "IV";
+    ASSERT_EQ(3u, names.Size());
+    EXPECT_EQ(1, names.begin()->first);
+    names.Erase(3);
+    EXPECT_FALSE(names.Contains(3));
+    EXPECT_EQ("IV", names[4]);
 }

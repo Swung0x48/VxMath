@@ -1,6 +1,5 @@
+#include "XBuffer.h"
 #include <gtest/gtest.h>
-
-#include <vector>
 
 #include "FixedSizeAllocator.h"
 
@@ -27,16 +26,16 @@ TEST(FixedSizeAllocatorTest, ChunkGrowthAndReuse)
     // Block size 16, page size 64 -> 4 blocks per chunk.
     XFixedSizeAllocator alloc(/*iBlockSize=*/16, /*iPageSize=*/64);
 
-    std::vector<void *> ptrs;
-    ptrs.reserve(5);
+    XBuffer<void *> ptrs;
+    ptrs.Reserve(5);
 
     for (int i = 0; i < 4; ++i)
-        ptrs.push_back(alloc.Allocate());
+        ptrs.PushBack(alloc.Allocate());
 
     ASSERT_EQ(alloc.GetChunksCount(), static_cast<size_t>(1));
     EXPECT_EQ(alloc.GetChunksOccupation(), static_cast<size_t>(4 * 16));
 
-    ptrs.push_back(alloc.Allocate());
+    ptrs.PushBack(alloc.Allocate());
     ASSERT_EQ(alloc.GetChunksCount(), static_cast<size_t>(2));
     EXPECT_EQ(alloc.GetChunksOccupation(), static_cast<size_t>(5 * 16));
 
@@ -115,11 +114,11 @@ TEST(ObjectPoolTest, ClearCallsDtorsForStillAllocatedObjects)
     CountingObject::s_dtorCount = 0;
 
     XObjectPool<CountingObject> pool(TRUE);
-    std::vector<CountingObject *> objs;
-    objs.reserve(10);
+    XBuffer<CountingObject *> objs;
+    objs.Reserve(10);
 
     for (int i = 0; i < 10; ++i)
-        objs.push_back(pool.Allocate());
+        objs.PushBack(pool.Allocate());
 
     ASSERT_EQ(CountingObject::s_ctorCount, 10);
     ASSERT_EQ(CountingObject::s_dtorCount, 0);

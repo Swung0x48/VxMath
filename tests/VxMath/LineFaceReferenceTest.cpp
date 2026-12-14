@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstddef>
@@ -162,7 +163,7 @@ static LFSamples LFFootprint(const LFEntries &fn) {
 static LFEntries LFLocalEntries() { return {static_cast<LFBasicFn>(VxIntersect::LineFace), static_cast<LFAxesFn>(VxIntersect::LineFace)}; }
 static void LFCheck(LFSamples r) {
     EXPECT_EQ(r.errors, 0) << "codes=" << r.codeErrors << " points=" << r.pointErrors << " times=" << r.timeErrors << " axes=" << r.axisErrors << " inputs=" << r.inputErrors;
-    ::testing::Test::RecordProperty("samples", r.samples); ::testing::Test::RecordProperty("digest", std::to_string(r.digest));
+    ::testing::Test::RecordProperty("samples", r.samples); ::testing::Test::RecordProperty("digest", XNumberText(r.digest).CStr());
 }
 static void LFSelect(bool simd) {
 #if defined(VX_SIMD_SSE)

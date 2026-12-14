@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstddef>
@@ -158,7 +159,7 @@ static RFSamples RFFootprint(const RFEntries &fn) {
 static RFEntries RFLocalEntries() { return {static_cast<RFBasicFn>(VxIntersect::RayFace), static_cast<RFAxesFn>(VxIntersect::RayFace), VxIntersect::RayFaceCulled}; }
 static void RFCheck(RFSamples r) {
     EXPECT_EQ(r.errors, 0) << "codes=" << r.codeErrors << " points=" << r.pointErrors << " times=" << r.timeErrors << " axes=" << r.axisErrors << " inputs=" << r.inputErrors;
-    ::testing::Test::RecordProperty("samples", r.samples); ::testing::Test::RecordProperty("digest", std::to_string(r.digest));
+    ::testing::Test::RecordProperty("samples", r.samples); ::testing::Test::RecordProperty("digest", XNumberText(r.digest).CStr());
 }
 static void RFSelect(bool simd) {
 #if defined(VX_SIMD_SSE)

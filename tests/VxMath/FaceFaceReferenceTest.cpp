@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstddef>
@@ -146,7 +147,7 @@ static FFSamples FFFootprint(FFFn fn) {
 }
 #endif
 #ifndef VX_FACE_FACE_NATIVE_PROBE
-static void FFCheck(FFSamples r){EXPECT_EQ(r.errors,0)<<"samples="<<r.samples<<" changed inputs="<<r.inputErrors;::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",std::to_string(r.digest));}
+static void FFCheck(FFSamples r){EXPECT_EQ(r.errors,0)<<"samples="<<r.samples<<" changed inputs="<<r.inputErrors;::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",XNumberText(r.digest).CStr());}
 #define FF_TESTS(prefix,fn) \
 TEST(FaceFaceReference,prefix##PlaneSectionsAndPermutations){FFCheck(FFSections(fn));} \
 TEST(FaceFaceReference,prefix##CoplanarGridAndPermutations){FFCheck(FFCoplanar(fn));} \

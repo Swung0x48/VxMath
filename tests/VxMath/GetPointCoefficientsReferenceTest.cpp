@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstddef>
@@ -132,7 +133,7 @@ static CFSamples CFFootprint(CFFn fn) {
 #ifndef VX_COEFFICIENTS_NATIVE_PROBE
 static void CFCheck(CFSamples r) {
     EXPECT_EQ(r.errors,0) << "weights=" << r.weightErrors << " inputs=" << r.inputErrors;
-    ::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",std::to_string(r.digest));
+    ::testing::Test::RecordProperty("samples",r.samples);::testing::Test::RecordProperty("digest",XNumberText(r.digest).CStr());
 }
 #define CF_TESTS(prefix,fn) \
 TEST(GetPointCoefficientsReference,prefix##AffineGridAxesAndVertexPermutations){CFCheck(CFGrid(fn));} \

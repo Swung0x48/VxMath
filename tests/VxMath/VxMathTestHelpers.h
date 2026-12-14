@@ -18,12 +18,12 @@
 #ifndef VXMATH_TEST_HELPERS_H
 #define VXMATH_TEST_HELPERS_H
 
+#include "XText.h"
+#include "XTextStream.h"
 #include <gtest/gtest.h>
 #include <cmath>
-#include <string>
-#include <sstream>
-#include <random>
 
+#include <random>
 #include "VxMath.h"
 
 //=============================================================================
@@ -136,14 +136,14 @@ inline bool MatrixNear(const VxMatrix& m1, const VxMatrix& m2, float tol) {
     return true;
 }
 
-inline std::string MatrixToString(const VxMatrix& m) {
-    std::ostringstream oss;
+inline XText MatrixToString(const VxMatrix& m) {
+    XTextStream oss;
     oss << "[\n";
     for (int i = 0; i < 4; ++i) {
         oss << "  [" << m[i][0] << ", " << m[i][1] << ", " << m[i][2] << ", " << m[i][3] << "]\n";
     }
     oss << "]";
-    return oss.str();
+    return oss.Text();
 }
 
 #define EXPECT_MAT_NEAR(m1, m2, tol) \

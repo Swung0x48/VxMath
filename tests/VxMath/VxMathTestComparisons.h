@@ -15,10 +15,11 @@
 #ifndef VXMATH_TEST_COMPARISONS_H
 #define VXMATH_TEST_COMPARISONS_H
 
+#include "XText.h"
+#include "XTextStream.h"
 #include <gtest/gtest.h>
 #include <cmath>
-#include <sstream>
-#include <string>
+
 
 #include "VxMath.h"
 #include "VxMathTestTolerances.h"
@@ -29,68 +30,68 @@ namespace VxMathTest {
 // String Formatting Utilities
 //=============================================================================
 
-inline std::string VectorToString(const VxVector& v) {
-    std::ostringstream oss;
+inline XText VectorToString(const VxVector& v) {
+    XTextStream oss;
     oss << "(" << v.x << ", " << v.y << ", " << v.z << ")";
-    return oss.str();
+    return oss.Text();
 }
 
-inline std::string Vector4ToString(const VxVector4& v) {
-    std::ostringstream oss;
+inline XText Vector4ToString(const VxVector4& v) {
+    XTextStream oss;
     oss << "(" << v.x << ", " << v.y << ", " << v.z << ", " << v.w << ")";
-    return oss.str();
+    return oss.Text();
 }
 
-inline std::string Vector2DToString(const Vx2DVector& v) {
-    std::ostringstream oss;
+inline XText Vector2DToString(const Vx2DVector& v) {
+    XTextStream oss;
     oss << "(" << v.x << ", " << v.y << ")";
-    return oss.str();
+    return oss.Text();
 }
 
-inline std::string QuaternionToString(const VxQuaternion& q) {
-    std::ostringstream oss;
+inline XText QuaternionToString(const VxQuaternion& q) {
+    XTextStream oss;
     oss << "(" << q.x << ", " << q.y << ", " << q.z << ", " << q.w << ")";
-    return oss.str();
+    return oss.Text();
 }
 
-inline std::string MatrixToString(const VxMatrix& m) {
-    std::ostringstream oss;
+inline XText MatrixToString(const VxMatrix& m) {
+    XTextStream oss;
     oss << "[\n";
     for (int i = 0; i < 4; ++i) {
         oss << "  [" << m[i][0] << ", " << m[i][1] << ", " << m[i][2] << ", " << m[i][3] << "]\n";
     }
     oss << "]";
-    return oss.str();
+    return oss.Text();
 }
 
-inline std::string PlaneToString(const VxPlane& p) {
-    std::ostringstream oss;
+inline XText PlaneToString(const VxPlane& p) {
+    XTextStream oss;
     oss << "Plane(n=" << VectorToString(p.m_Normal) << ", d=" << p.m_D << ")";
-    return oss.str();
+    return oss.Text();
 }
 
-inline std::string BboxToString(const VxBbox& b) {
-    std::ostringstream oss;
+inline XText BboxToString(const VxBbox& b) {
+    XTextStream oss;
     oss << "Bbox(min=" << VectorToString(b.Min) << ", max=" << VectorToString(b.Max) << ")";
-    return oss.str();
+    return oss.Text();
 }
 
-inline std::string RayToString(const VxRay& r) {
-    std::ostringstream oss;
+inline XText RayToString(const VxRay& r) {
+    XTextStream oss;
     oss << "Ray(origin=" << VectorToString(r.m_Origin) << ", dir=" << VectorToString(r.m_Direction) << ")";
-    return oss.str();
+    return oss.Text();
 }
 
-inline std::string RectToString(const VxRect& r) {
-    std::ostringstream oss;
+inline XText RectToString(const VxRect& r) {
+    XTextStream oss;
     oss << "Rect(l=" << r.left << ", t=" << r.top << ", r=" << r.right << ", b=" << r.bottom << ")";
-    return oss.str();
+    return oss.Text();
 }
 
-inline std::string SphereToString(const VxSphere& s) {
-    std::ostringstream oss;
+inline XText SphereToString(const VxSphere& s) {
+    XTextStream oss;
     oss << "Sphere(center=" << VectorToString(s.Center()) << ", r=" << s.Radius() << ")";
-    return oss.str();
+    return oss.Text();
 }
 
 //=============================================================================

@@ -17,6 +17,11 @@ set(VXMATH_PUBLIC_HEADERS
         ${VX_INCLUDE_DIR}/XSmartPtr.h
         ${VX_INCLUDE_DIR}/XString.h
         ${VX_INCLUDE_DIR}/XArray.h
+        ${VX_INCLUDE_DIR}/XBuffer.h
+        ${VX_INCLUDE_DIR}/XPathText.h
+        ${VX_INCLUDE_DIR}/XSortedArray.h
+        ${VX_INCLUDE_DIR}/XText.h
+        ${VX_INCLUDE_DIR}/XTextStream.h
         ${VX_INCLUDE_DIR}/XBitArray.h
         ${VX_INCLUDE_DIR}/XSArray.h
         ${VX_INCLUDE_DIR}/XClassArray.h

@@ -1,20 +1,18 @@
+#include "XSortedArray.h"
 #include <gtest/gtest.h>
-
-#include <set>
 #include <utility>
-#include <vector>
 
 #include "XHashTable.h"
 #include "XNHashTable.h"
 #include "XSHashTable.h"
 
 template <class Table>
-static std::set<int> CollectKeys(const Table& t) {
-    std::set<int> keys;
+static XSortedSet<int> CollectKeys(const Table& t) {
+    XSortedSet<int> keys;
     int guard = 0;
     const int maxSteps = t.Size() + 10; // +slack for empty buckets
     for (auto it = t.Begin(); it != t.End(); ++it) {
-        keys.insert(it.GetKey());
+        keys.Insert(it.GetKey());
         if (++guard > maxSteps) {
             // If this trips, iterator likely entered a cycle.
             ADD_FAILURE() << "Iterator did not terminate (possible cycle)";
@@ -211,7 +209,7 @@ TEST(XHashTable, RehashTriggeredByPoolFullPreservesAllElementsAcrossManyRounds) 
 
     // Iteration should cover exactly Size() elements without cycling.
     auto keys = CollectKeys(t);
-    EXPECT_EQ((int)keys.size(), t.Size());
+    EXPECT_EQ((int)keys.Size(), t.Size());
 }
 
 TEST(XHashTable, RehashPreservesPointerPayloads) {
@@ -249,7 +247,7 @@ TEST(XHashTable, RehashWithAllKeysInSingleBucketDoesNotCorruptChains) {
 
     // Ensure iterator terminates and covers all keys.
     auto keys = CollectKeys(t);
-    EXPECT_EQ((int)keys.size(), t.Size());
+    EXPECT_EQ((int)keys.Size(), t.Size());
 }
 
 TEST(XHashTable, RemoveManyAfterHeavyRehashKeepsRemainingAccessible) {
@@ -424,14 +422,14 @@ TEST(XHashTable, ConstIterationMatchesFind) {
         t.Insert(i, i * 7);
 
     const XHashTable<int, int>& ct = t;
-    std::set<int> seen;
+    XSortedSet<int> seen;
     for (auto it = ct.Begin(); it != ct.End(); ++it) {
         const int k = it.GetKey();
         EXPECT_TRUE(ct.IsHere(k));
         EXPECT_EQ(*it, k * 7);
-        seen.insert(k);
+        seen.Insert(k);
     }
-    EXPECT_EQ((int)seen.size(), ct.Size());
+    EXPECT_EQ((int)seen.Size(), ct.Size());
 }
 
 TEST(XHashTable, CopyConstructorAndAssignmentIndependence) {
@@ -809,7 +807,7 @@ TEST(XNHashTable, RehashWithCollisions) {
     
     // Check iteration completes
     auto keys = CollectKeys(t);
-    EXPECT_EQ((int)keys.size(), t.Size());
+    EXPECT_EQ((int)keys.Size(), t.Size());
 }
 
 TEST(XNHashTable, IterationCoversAllElements) {
@@ -817,15 +815,15 @@ TEST(XNHashTable, IterationCoversAllElements) {
     for (int i = 0; i < 100; ++i)
         t.Insert(i, i * 7, TRUE);
     
-    std::set<int> seenKeys;
+    XSortedSet<int> seenKeys;
     int count = 0;
     for (auto it = t.Begin(); it != t.End(); ++it) {
-        seenKeys.insert(it.GetKey());
+        seenKeys.Insert(it.GetKey());
         ++count;
     }
     
     EXPECT_EQ(count, t.Size());
-    EXPECT_EQ((int)seenKeys.size(), t.Size());
+    EXPECT_EQ((int)seenKeys.Size(), t.Size());
 }
 
 TEST(XNHashTable, ConstIterationMatchesFind) {
@@ -834,14 +832,14 @@ TEST(XNHashTable, ConstIterationMatchesFind) {
         t.Insert(i, i * 7, TRUE);
     
     const XNHashTable<int, int>& ct = t;
-    std::set<int> seen;
+    XSortedSet<int> seen;
     for (auto it = ct.Begin(); it != ct.End(); ++it) {
         const int k = it.GetKey();
         EXPECT_TRUE(ct.IsHere(k));
         EXPECT_EQ(*it, k * 7);
-        seen.insert(k);
+        seen.Insert(k);
     }
-    EXPECT_EQ((int)seen.size(), ct.Size());
+    EXPECT_EQ((int)seen.Size(), ct.Size());
 }
 
 TEST(XNHashTable, CopyConstructorCreatesIndependentCopy) {
@@ -1192,15 +1190,15 @@ TEST(XSHashTable, IterationCoversAllElements) {
     for (int i = 0; i < 100; ++i)
         t.Insert(i, i * 7, TRUE);
     
-    std::set<int> seenKeys;
+    XSortedSet<int> seenKeys;
     int count = 0;
     for (auto it = t.Begin(); it != t.End(); ++it) {
-        seenKeys.insert(it.GetKey());
+        seenKeys.Insert(it.GetKey());
         ++count;
     }
     
     EXPECT_EQ(count, t.Size());
-    EXPECT_EQ((int)seenKeys.size(), t.Size());
+    EXPECT_EQ((int)seenKeys.Size(), t.Size());
 }
 
 TEST(XSHashTable, ConstIterationMatchesFind) {
@@ -1209,14 +1207,14 @@ TEST(XSHashTable, ConstIterationMatchesFind) {
         t.Insert(i, i * 7, TRUE);
     
     const XSHashTable<int, int>& ct = t;
-    std::set<int> seen;
+    XSortedSet<int> seen;
     for (auto it = ct.Begin(); it != ct.End(); ++it) {
         const int k = it.GetKey();
         EXPECT_TRUE(ct.IsHere(k));
         EXPECT_EQ(*it, k * 7);
-        seen.insert(k);
+        seen.Insert(k);
     }
-    EXPECT_EQ((int)seen.size(), ct.Size());
+    EXPECT_EQ((int)seen.Size(), ct.Size());
 }
 
 TEST(XSHashTable, CopyConstructorCreatesIndependentCopy) {
@@ -1445,7 +1443,7 @@ TEST(XSHashTable, StressTestLargeNumberOfElements) {
     
     // Verify iteration
     auto keys = CollectKeys(t);
-    EXPECT_EQ((int)keys.size(), t.Size());
+    EXPECT_EQ((int)keys.Size(), t.Size());
 }
 
 TEST(XSHashTable, FindPtrReturnsNullForMissingKey) {

@@ -1,11 +1,10 @@
+#include "XBuffer.h"
 #include <gtest/gtest.h>
-
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <limits>
 #include <random>
-#include <vector>
 
 #include "VxMath.h"
 
@@ -890,12 +889,12 @@ TEST(SIMDDispatchTest, PtInRectHandlesNegativeAndBoundaryValues) {
 TEST(SIMDDispatchTest, ConvertToNormalMapSingleRowIsStable) {
     constexpr int kWidth = 8;
     constexpr int kHeight = 1;
-    std::vector<XDWORD> imagePixels(kWidth);
+    XBuffer<XDWORD> imagePixels(kWidth);
     for (int i = 0; i < kWidth; ++i) {
         imagePixels[static_cast<std::size_t>(i)] = 0xFF000000u | (static_cast<XDWORD>(i * 17) << 16) |
                                                    (static_cast<XDWORD>(i * 9) << 8) | static_cast<XDWORD>(i * 3);
     }
-    const std::vector<XDWORD> baseline = imagePixels;
+    const XBuffer<XDWORD> baseline = imagePixels;
 
     VxImageDescEx image;
     image.Width = kWidth;
@@ -906,10 +905,10 @@ TEST(SIMDDispatchTest, ConvertToNormalMapSingleRowIsStable) {
     image.GreenMask = 0x0000FF00u;
     image.BlueMask = 0x000000FFu;
     image.AlphaMask = 0xFF000000u;
-    image.Image = reinterpret_cast<XBYTE *>(imagePixels.data());
+    image.Image = reinterpret_cast<XBYTE *>(imagePixels.Data());
 
     ASSERT_TRUE(VxConvertToNormalMap(image, 0xFFFFFFFFu));
-    EXPECT_EQ(0, std::memcmp(imagePixels.data(), baseline.data(), baseline.size() * sizeof(XDWORD)));
+    EXPECT_EQ(0, std::memcmp(imagePixels.Data(), baseline.Data(), baseline.Size() * sizeof(XDWORD)));
 }
 
 TEST(SIMDDispatchTest, ConvertToNormalMapImageBackendsMatchScalar) {

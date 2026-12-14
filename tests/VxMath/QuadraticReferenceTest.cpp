@@ -1,3 +1,4 @@
+#include "XText.h"
 #include <cmath>
 #include <cfloat>
 #include <cstdint>
@@ -146,7 +147,7 @@ static QResults QFootprint(QFunction fn) {
 static void QCheck(QResults result) {
     EXPECT_EQ(result.errors, 0);
     ::testing::Test::RecordProperty("samples", result.samples);
-    ::testing::Test::RecordProperty("digest", std::to_string(result.digest));
+    ::testing::Test::RecordProperty("digest", XNumberText(result.digest).CStr());
 }
 TEST(QuadraticReferenceTest, FactoredRootsAndOriginalSlotOrder) { QCheck(QFactored(QuadraticFormula)); }
 TEST(QuadraticReferenceTest, FailurePreservesOutputsAndLinearDegeneracy) { QCheck(QFailureAndLinear(QuadraticFormula)); }
