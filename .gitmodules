@@ -7,3 +7,4 @@
 [submodule "deps/libx87"]
 	path = deps/libx87
 	url = https://github.com/doyaGu/libx87.git
+	branch = c

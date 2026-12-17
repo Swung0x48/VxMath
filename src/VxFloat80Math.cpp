@@ -4,7 +4,7 @@
 #include "VxSIMD.h"
 
 #if !defined(VX_SIMD_SSE)
-#include <libx87/x87.hxx>
+#include <libx87/x87.h>
 
 static float VxFloat32Add(float first, float second) {
     return x87_add_float(first, second);

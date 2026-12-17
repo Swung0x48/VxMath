@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(VxMathNumericalTests LANGUAGES CXX)
+project(VxMathNumericalTests LANGUAGES C CXX)
 enable_testing()
 
 get_filename_component(vx_root "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)

@@ -9,9 +9,10 @@ cmake -S . -B build -DVXMATH_ENABLE_X87_EMULATION=ON
 cmake --build build --config Release
 ```
 
-The numerical sources are pinned in `deps/libx87/third_party/softfloat/UPSTREAM.json`, with their
-licenses retained alongside the sources. The `deps/libx87` submodule supplies
-the numerical implementation shared with IVP. VxMath builds independently of IVP. The IVP and VxMath build options remain separate; both
+The `deps/libx87` submodule pins the MIT-licensed C implementation from
+the `c` branch. VxMath uses its stateful API for rounding and accumulated
+exceptions, keeping the C types private to the implementation.
+VxMath builds independently of IVP. The IVP and VxMath build options remain separate; both
 must be enabled for the original physics replay checks.
 
 Coverage is intentionally limited to the scalar interface, the selected matrix

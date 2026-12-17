@@ -43,17 +43,15 @@ endif ()
 
 if (VXMATH_ENABLE_X87_EMULATION)
     if(NOT TARGET libx87::x87)
+        set(LIBX87_INSTALL ${VXMATH_INSTALL})
         add_subdirectory(libx87)
     endif()
     # Applications redistributing VxMath ship these notices; see NeMo2Licenses.
-    set(_vx_x87_dir "${CMAKE_CURRENT_SOURCE_DIR}/libx87")
     set_property(GLOBAL APPEND PROPERTY NEMO_COMPONENT_LICENSES libx87)
-    set_property(GLOBAL PROPERTY NEMO_COMPONENT_LICENSE_libx87_SPDX "Apache-2.0 AND LGPL-2.1-or-later")
-    set_property(GLOBAL PROPERTY NEMO_COMPONENT_LICENSE_libx87_HOMEPAGE "https://github.com/doyaGu/VxMath")
+    set_property(GLOBAL PROPERTY NEMO_COMPONENT_LICENSE_libx87_SPDX "MIT")
+    set_property(GLOBAL PROPERTY NEMO_COMPONENT_LICENSE_libx87_HOMEPAGE "https://github.com/doyaGu/libx87")
     set_property(GLOBAL PROPERTY NEMO_COMPONENT_LICENSE_libx87_FILES
-            "${_vx_x87_dir}/LICENSE"
-            "${_vx_x87_dir}/third_party/softfloat/BOCHS-LICENSE"
-            "${_vx_x87_dir}/third_party/softfloat/BOCHS-COPYING")
+            "${CMAKE_CURRENT_SOURCE_DIR}/libx87/LICENSE")
 endif ()
 
 # Export dep targets to parent scope so the top-level CMakeLists.txt can include
