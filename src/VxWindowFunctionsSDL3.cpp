@@ -718,7 +718,10 @@ XBOOL VxMoveWindow(WIN_HANDLE Win, int x, int y, int Width, int Height, XBOOL Re
 // ============================================================================
 
 XString VxGetTempPath() {
-#ifdef _WIN32
+#if defined(__ANDROID__)
+    const char *cache = SDL_GetAndroidCachePath();
+    return cache ? cache : "";
+#elif defined(_WIN32)
     DWORD length = GetTempPathA(0, NULL);
     if (!length || length >= INT_MAX)
         return "";

@@ -535,6 +535,14 @@ static XString ParentDirectory(const char *path)
 void VxGetFontDirectories(XClassArray<XString> &directories)
 {
     directories.Clear();
+#ifdef __ANDROID__
+    if (const char *root = SDL_GetAndroidInternalStoragePath())
+    {
+        XString fonts(root);
+        fonts << "/Fonts";
+        AddDirectory(directories, fonts);
+    }
+#endif
     const char *base = SDL_GetBasePath();
     if (base && *base)
     {

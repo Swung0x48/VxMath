@@ -249,7 +249,10 @@ function(vx_configure_target TARGET_NAME)
         target_link_libraries(${TARGET_NAME} PUBLIC simde)
     endif ()
 
-    if (NOT WIN32)
+    if (ANDROID)
+        # Bionic provides pthread functions in libc, without a libpthread.
+        target_link_libraries(${TARGET_NAME} PRIVATE ${CMAKE_DL_LIBS})
+    elseif (NOT WIN32)
         target_link_libraries(${TARGET_NAME} PRIVATE ${CMAKE_DL_LIBS} pthread)
     endif ()
     target_link_libraries(${TARGET_NAME} PUBLIC SDL3::SDL3)
