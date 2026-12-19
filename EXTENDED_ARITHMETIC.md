@@ -10,8 +10,10 @@ cmake --build build --config Release
 ```
 
 The `deps/libx87` submodule pins the MIT-licensed C implementation from
-the `c` branch. VxMath uses its stateful API for rounding and accumulated
-exceptions, keeping the C types private to the implementation.
+the `c` branch. VxMath uses its stateful API when callers can observe
+accumulated exceptions. The matrix and free vector routines return only
+values and use the stateless API with the same precision and rounding
+control. Both keep the C types private to the implementation.
 VxMath builds independently of IVP. The IVP and VxMath build options remain separate; both
 must be enabled for the original physics replay checks.
 
@@ -128,8 +130,12 @@ of the implementation, including zero, overflow and contact boundaries.
 
 Binary32 matrix operations use the existing VxMath SIMD abstraction where it
 is available, including its SIMDe provider. The scalar implementation evaluates
-the same binary32 operations in software. Extended operations always use the
-integer backend. Floating-point contraction is disabled, and supported Release
+the same binary32 operations in software. On native SSE2, multiplying two
+normal binary32 operands requires at most 48 significant bits and fits the
+binary64 exponent range. At 53- and 64-bit precision that exact product
+can be loaded into the extended accumulator directly. Other products and
+extended sums, divisions and square roots use the integer backend.
+Floating-point contraction is disabled, and supported Release
 builds enable interprocedural optimization across the numerical sources.
 
 The CMake target exports the selected mode to consumers. Rebuild all consumers

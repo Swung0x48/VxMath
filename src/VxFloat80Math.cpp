@@ -1,11 +1,10 @@
 #include "VxMatrix.h"
-#include "VxFloat80.h"
 #include "VxFPUControlWord.h"
 #include "VxSIMD.h"
 
-#if !defined(VX_SIMD_SSE)
 #include <libx87/x87.h>
 
+#if !defined(VX_SIMD_SSE)
 static float VxFloat32Add(float first, float second) {
     return x87_add_float(first, second);
 }
@@ -14,55 +13,63 @@ static float VxFloat32Multiply(float first, float second) {
 }
 #endif
 
-static VxFloat80 VxFloat80Product(VxFloatContext &context, float first, float second) {
-    return VxFloat80Multiply(context, VxFloat80Load(context, first), VxFloat80Load(context, second));
+// These entry points return only values. Decode the caller's control word once
+// and use the stateless software operations throughout the expression.
+static x87_float80_t VxExtendedProduct(x87_ctx_t context, float first, float second) {
+#if defined(VX_SIMD_X86) && defined(VX_SIMD_SSE2) && !defined(VX_SIMD_USE_SIMDE)
+    // Two normal binary32 values have an exact binary64 product (at most
+    // 48 bits). Keep denormals, exceptions and 24-bit rounding in libx87.
+    if (context.prec != X87_PREC_24) {
+        uint32_t a, b;
+        memcpy(&a, &first, sizeof(a));
+        memcpy(&b, &second, sizeof(b));
+        if (((a >> 23) & 255u) - 1u < 254u && ((b >> 23) & 255u) - 1u < 254u)
+            return x87_from_f64(double(first) * double(second));
+    }
+#endif
+    return x87_mul(context, x87_from_f32(first), x87_from_f32(second));
 }
 
+static x87_float80_t VxExtendedLength(x87_ctx_t math, const VxVector &axis) {
+    const x87_float80_t x = VxExtendedProduct(math, axis.x, axis.x);
+    const x87_float80_t y = VxExtendedProduct(math, axis.y, axis.y);
+    const x87_float80_t z = VxExtendedProduct(math, axis.z, axis.z);
+    return x87_sqrt(math, x87_round_f32(math, x87_add(math, x87_add(math, x, y), z)));
+}
 float Magnitude(const VxVector &axis) {
-    VxFloatContext math;
-    VxFloatInitContext(math, VxGetFPUControlWord());
-    const VxFloat80 x = VxFloat80Product(math, axis.x, axis.x);
-    const VxFloat80 y = VxFloat80Product(math, axis.y, axis.y);
-    const VxFloat80 z = VxFloat80Product(math, axis.z, axis.z);
-    const float square = VxFloat80StoreFloat(math, VxFloat80Add(math, VxFloat80Add(math, x, y), z));
-    return VxFloat80StoreFloat(math, VxFloat80SquareRoot(math, VxFloat80Load(math, square)));
+    const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
+    return x87_to_f32(math, VxExtendedLength(math, axis));
 }
 const VxVector Normalize(const VxVector &input) {
     VxVector axis = input;
-    VxFloatContext math;
-    VxFloatInitContext(math, VxGetFPUControlWord());
-    const VxFloat80 x = VxFloat80Product(math, axis.x, axis.x);
-    const VxFloat80 y = VxFloat80Product(math, axis.y, axis.y);
-    const VxFloat80 z = VxFloat80Product(math, axis.z, axis.z);
-    const float square = VxFloat80StoreFloat(math, VxFloat80Add(math, VxFloat80Add(math, x, y), z));
-    const VxFloat80 length = VxFloat80SquareRoot(math, VxFloat80Load(math, square));
-    const float inverse = VxFloat80StoreFloat(math, VxFloat80Divide(math, VxFloat80Load(math, 1.0f), length));
-    axis.Set(VxFloat80StoreFloat(math, VxFloat80Product(math, axis.x, inverse)),
-             VxFloat80StoreFloat(math, VxFloat80Product(math, axis.y, inverse)),
-             VxFloat80StoreFloat(math, VxFloat80Product(math, axis.z, inverse)));
+    const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
+    const x87_float80_t length = VxExtendedLength(math, axis);
+    const float inverse = x87_to_f32(math, x87_div(math, x87_from_f32(1.0f), length));
+    axis.Set(x87_to_f32(math, VxExtendedProduct(math, axis.x, inverse)),
+             x87_to_f32(math, VxExtendedProduct(math, axis.y, inverse)),
+             x87_to_f32(math, VxExtendedProduct(math, axis.z, inverse)));
     return axis;
 }
 void Vx3DMultiplyMatrix(VxMatrix &result, const VxMatrix &a, const VxMatrix &b) {
     VxMatrix out;
     if (&result == &a || &result == &b) {
-        VxFloatContext math;
-        VxFloatInitContext(math, VxGetFPUControlWord());
+        const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
         // The original alias branch uses x87 and a different summation order.
         for (int r = 0; r < 4; ++r)
             for (int c = 0; c < 3; ++c) {
-                const VxFloat80 x = VxFloat80Product(math, a[0][c], b[r][0]);
-                const VxFloat80 y = VxFloat80Product(math, a[1][c], b[r][1]);
-                const VxFloat80 z = VxFloat80Product(math, a[2][c], b[r][2]);
-                VxFloat80 sum;
+                const x87_float80_t x = VxExtendedProduct(math, a[0][c], b[r][0]);
+                const x87_float80_t y = VxExtendedProduct(math, a[1][c], b[r][1]);
+                const x87_float80_t z = VxExtendedProduct(math, a[2][c], b[r][2]);
+                x87_float80_t sum;
                 if (r == 0 && c == 0)
-                    sum = VxFloat80Add(math, VxFloat80Add(math, z, x), y);
+                    sum = x87_add(math, x87_add(math, z, x), y);
                 else if ((r == 0 && c != 0) || (r != 0 && c == 0))
-                    sum = VxFloat80Add(math, VxFloat80Add(math, y, z), x);
+                    sum = x87_add(math, x87_add(math, y, z), x);
                 else
-                    sum = VxFloat80Add(math, VxFloat80Add(math, x, z), y);
+                    sum = x87_add(math, x87_add(math, x, z), y);
                 if (r == 3)
-                    sum = VxFloat80Add(math, sum, VxFloat80Load(math, a[3][c]));
-                out[r][c] = VxFloat80StoreFloat(math, sum);
+                    sum = x87_add(math, sum, x87_from_f32(a[3][c]));
+                out[r][c] = x87_to_f32(math, sum);
             }
     } else {
 #if defined(VX_SIMD_SSE)
@@ -131,65 +138,61 @@ void Vx3DMultiplyMatrixVector(VxVector *out, const VxMatrix &m, const VxVector *
 }
 
 void Vx3DInverseMatrix(VxMatrix &result, const VxMatrix &source) {
-    VxFloatContext math;
-    VxFloatInitContext(math, VxGetFPUControlWord());
+    const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
     const VxMatrix m = source;
-    const VxFloat80 zero = VxFloat80Load(math, 0.0f);
-    const VxFloat80 firstPair = VxFloat80Product(math, m[1][1], m[2][2]);
-    const VxFloat80 lastPair = VxFloat80Product(math, m[1][2], m[2][1]);
-    const float firstSaved = VxFloat80StoreFloat(math, firstPair), lastSaved = VxFloat80StoreFloat(math, lastPair);
-    const VxFloat80 terms[] = {
-        VxFloat80Load(math,
-                      VxFloat80StoreFloat(math, VxFloat80Multiply(math, firstPair, VxFloat80Load(math, m[0][0])))),
-        VxFloat80Multiply(math, VxFloat80Product(math, m[1][2], m[2][0]), VxFloat80Load(math, m[0][1])),
-        VxFloat80Multiply(math, VxFloat80Product(math, m[0][2], m[1][0]), VxFloat80Load(math, m[2][1])),
-        VxFloat80Negate(
-            math, VxFloat80Multiply(math, VxFloat80Product(math, m[0][2], m[2][0]), VxFloat80Load(math, m[1][1]))),
-        VxFloat80Negate(
-            math, VxFloat80Multiply(math, VxFloat80Product(math, m[1][0], m[2][2]), VxFloat80Load(math, m[0][1]))),
-        VxFloat80Negate(math, VxFloat80Multiply(math, lastPair, VxFloat80Load(math, m[0][0])))};
-    VxFloat80 positive = zero, negative = zero;
+    const x87_float80_t zero = x87_from_f32(0.0f);
+    const x87_float80_t firstPair = VxExtendedProduct(math, m[1][1], m[2][2]);
+    const x87_float80_t lastPair = VxExtendedProduct(math, m[1][2], m[2][1]);
+    const float firstSaved = x87_to_f32(math, firstPair), lastSaved = x87_to_f32(math, lastPair);
+    const x87_float80_t terms[] = {
+        x87_round_f32(math, x87_mul(math, firstPair, x87_from_f32(m[0][0]))),
+        x87_mul(math, VxExtendedProduct(math, m[1][2], m[2][0]), x87_from_f32(m[0][1])),
+        x87_mul(math, VxExtendedProduct(math, m[0][2], m[1][0]), x87_from_f32(m[2][1])),
+        x87_neg(x87_mul(math, VxExtendedProduct(math, m[0][2], m[2][0]), x87_from_f32(m[1][1]))),
+        x87_neg(x87_mul(math, VxExtendedProduct(math, m[1][0], m[2][2]), x87_from_f32(m[0][1]))),
+        x87_neg(x87_mul(math, lastPair, x87_from_f32(m[0][0])))};
+    x87_float80_t positive = zero, negative = zero;
     for (int i = 0; i < 6; ++i) {
-        if (VxFloat80Compare(math, terms[i], zero) < 0)
-            negative = VxFloat80Add(math, negative, terms[i]);
+        if (x87_compare(terms[i], zero) < 0)
+            negative = x87_add(math, negative, terms[i]);
         else
-            positive = VxFloat80Add(math, positive, terms[i]);
+            positive = x87_add(math, positive, terms[i]);
     }
-    const VxFloat80 determinant = VxFloat80Add(math, positive, negative);
-    if (!VxFloat80Compare(math, determinant, zero))
+    const x87_float80_t determinant = x87_add(math, positive, negative);
+    if (!x87_compare(determinant, zero))
         return;
-    const float savedDeterminant = VxFloat80StoreFloat(math, determinant);
-    const VxFloat80 ratio =
-        VxFloat80Divide(math, VxFloat80Load(math, savedDeterminant), VxFloat80Subtract(math, positive, negative));
-    const VxFloat80 absolute = VxFloat80Compare(math, ratio, zero) < 0 ? VxFloat80Negate(math, ratio) : ratio;
-    if (VxFloat80Compare(math, absolute, VxFloat80Load(math, 1.0e-15)) < 0)
+    const float savedDeterminant = x87_to_f32(math, determinant);
+    const x87_float80_t ratio =
+        x87_div(math, x87_from_f32(savedDeterminant), x87_sub(math, positive, negative));
+    const x87_float80_t absolute = x87_abs(ratio);
+    if (x87_compare(absolute, x87_from_f64(1.0e-15)) < 0)
         return;
-    const VxFloat80 reciprocal =
-        VxFloat80Divide(math, VxFloat80Load(math, 1.0f), VxFloat80Load(math, savedDeterminant));
+    const x87_float80_t reciprocal =
+        x87_div(math, x87_from_f32(1.0f), x87_from_f32(savedDeterminant));
     VxMatrix out;
     for (int r = 0; r < 3; ++r)
         for (int c = 0; c < 3; ++c) {
             const int i = (c + 1) % 3, j = (c + 2) % 3;
             const int k = (r + 1) % 3, l = (r + 2) % 3;
-            VxFloat80 cofactor;
+            x87_float80_t cofactor;
             if (r == 0 && c == 0) {
-                cofactor = VxFloat80Subtract(math, VxFloat80Load(math, firstSaved), VxFloat80Load(math, lastSaved));
+                cofactor = x87_sub(math, x87_from_f32(firstSaved), x87_from_f32(lastSaved));
             } else {
-                const VxFloat80 first = VxFloat80Product(math, m[i][k], m[j][l]);
-                const VxFloat80 second = VxFloat80Product(math, m[i][l], m[j][k]);
+                const x87_float80_t first = VxExtendedProduct(math, m[i][k], m[j][l]);
+                const x87_float80_t second = VxExtendedProduct(math, m[i][l], m[j][k]);
                 // Preserve the original subtraction followed by negation,
                 // including signed zero and directed rounding.
-                cofactor = (r + c) & 1 ? VxFloat80Negate(math, VxFloat80Subtract(math, second, first))
-                                       : VxFloat80Subtract(math, first, second);
+                cofactor = (r + c) & 1 ? x87_neg(x87_sub(math, second, first)) : x87_sub(math, first, second);
             }
-            out[r][c] = VxFloat80StoreFloat(math, VxFloat80Multiply(math, cofactor, reciprocal));
+            out[r][c] = x87_to_f32(math, x87_mul(math, cofactor, reciprocal));
         }
     for (int c = 0; c < 3; ++c) {
-        const VxFloat80 x = VxFloat80Product(math, m[3][0], out[0][c]), y = VxFloat80Product(math, m[3][1], out[1][c]);
-        const VxFloat80 z = VxFloat80Product(math, m[3][2], out[2][c]);
-        const VxFloat80 translation =
-            c == 2 ? VxFloat80Add(math, VxFloat80Add(math, z, y), x) : VxFloat80Add(math, VxFloat80Add(math, y, x), z);
-        out[3][c] = VxFloat80StoreFloat(math, VxFloat80Negate(math, translation));
+        const x87_float80_t x = VxExtendedProduct(math, m[3][0], out[0][c]);
+        const x87_float80_t y = VxExtendedProduct(math, m[3][1], out[1][c]);
+        const x87_float80_t z = VxExtendedProduct(math, m[3][2], out[2][c]);
+        const x87_float80_t translation =
+            c == 2 ? x87_add(math, x87_add(math, z, y), x) : x87_add(math, x87_add(math, y, x), z);
+        out[3][c] = x87_to_f32(math, x87_neg(translation));
     }
     out[0][3] = out[1][3] = out[2][3] = 0;
     out[3][3] = 1;

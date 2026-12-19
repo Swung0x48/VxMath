@@ -5,6 +5,7 @@
 #include "FloatStorageReference.h"
 #ifndef VX_MATRIX_INVERSE_PROBE
 #include "VxMatrix.h"
+#include "VxFPUControlWord.h"
 #include <gtest/gtest.h>
 #endif
 #if defined(_WIN32)
@@ -201,6 +202,57 @@ static MIResult MIFootprint(MIFn fn) {
     return result;
 }
 #ifndef VX_MATRIX_INVERSE_PROBE
+#if VXMATH_ENABLE_X87_EMULATION
+// Include in-place evaluation, exponent extremes, signed zeros and repeated
+// rows. Inputs are exact binary fractions regardless of the rounding mode.
+static uint64_t MIArithmeticFingerprint() {
+    unsigned seed = 191;
+    uint64_t hash = 14695981039346656037ULL;
+    for (int n = 0; n < 256; ++n) {
+        VxMatrix m = VxMatrix::Identity();
+        for (int r = 0; r < 4; ++r)
+            for (int c = 0; c < 3; ++c)
+                m[r][c] = float(int(MINext(seed) >> 8) - 8388608) / 4194304.f;
+        if (n % 4 == 0) {
+            const uint32_t bits[] = {0, 0x80000000u, 1, 0x007fffffu,
+                                     0x00800000u, 0x7f7fffffu, 0x1d800000u, 0x61800000u};
+            memcpy(&m[0][1], &bits[(n / 4) % 8], sizeof(float));
+        }
+        if (n % 17 == 0)
+            m[1] = m[0];
+        const VxVector axis(m[0][0], m[0][1], m[0][2]);
+        const VxVector unit = Normalize(axis);
+        const float vector[] = {unit.x, unit.y, unit.z, Magnitude(axis)};
+        VxMatrix inverse = m;
+        Vx3DInverseMatrix(inverse, inverse);
+        hash = (hash ^ ReferenceFloatFingerprint(vector, 4)) * 1099511628211ULL;
+        hash = (hash ^ ReferenceFloatFingerprint(&inverse[0][0], 16)) * 1099511628211ULL;
+        Vx3DMultiplyMatrix(m, m, inverse);
+        hash = (hash ^ ReferenceFloatFingerprint(&m[0][0], 16)) * 1099511628211ULL;
+    }
+    return hash;
+}
+
+TEST(MatrixInverseReference, ExtendedMatrixAndVectorStoresAcrossControlWords) {
+    struct RestoreControl {
+        XWORD Word = VxGetFPUControlWord();
+        ~RestoreControl() { VxSetFPUControlWord(Word); }
+    } restore;
+    // Stateful libx87 results from VxMath aae6b55. Columns follow RC bits.
+    const XWORD precision[] = {0x007f, 0x027f, 0x037f};
+    const uint64_t expected[3][4] = {
+        {0xf3ad824da8f8d112ULL, 0xcb726b8bb86ea390ULL, 0x1e60d35c457df411ULL, 0x78e6509236b9c86fULL},
+        {0xd50448fff1eeea4cULL, 0x26c5277c36739345ULL, 0xa0385d202173d121ULL, 0x9d7523eef5a529acULL},
+        {0x12c6a795c8b3eeefULL, 0xe97fde5a9cf71722ULL, 0xfe26d245288af0bbULL, 0x4952faa23bf956d5ULL}
+    };
+    for (int p = 0; p < 3; ++p)
+        for (int r = 0; r < 4; ++r) {
+            VxSetFPUControlWord(static_cast<XWORD>(precision[p] | (r << 10)));
+            EXPECT_EQ(expected[p][r], MIArithmeticFingerprint()) << p << ',' << r;
+        }
+}
+#endif
+
 static void MIExpect(MIResult result, int count) { EXPECT_EQ(result.samples,count); EXPECT_EQ(result.errors,0); }
 TEST(MatrixInverseReference, NonOrthogonalLiteralAndInPlaceResult) { MIExpect(MILiteral(MIFree),2); }
 TEST(MatrixInverseReference, KnownShearMapsWithReflections) { MIExpect(MIIntegers(MIFree,false),256); }
