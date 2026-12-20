@@ -53,6 +53,14 @@ endif ()
 # Project options
 # =============================================================================
 include(cmake/VxScalar.cmake)
+if (DEFINED NEMO_X87 AND NOT NEMO_X87 STREQUAL "AUTO")
+    # HARD selects host arithmetic in IVP. VxMath uses its portable model.
+    if (NEMO_X87 STREQUAL "OFF")
+        set(VXMATH_ENABLE_X87_EMULATION OFF)
+    else ()
+        set(VXMATH_ENABLE_X87_EMULATION ON)
+    endif ()
+endif ()
 
 option(VXMATH_BUILD_TESTS "Build the test suite" OFF)
 option(VXMATH_BUILD_PERF "Build VxMath performance tools" OFF)
