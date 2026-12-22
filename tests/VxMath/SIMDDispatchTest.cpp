@@ -426,27 +426,18 @@ static void ScalarBboxTransformTo(const VxBbox &self, VxVector *points, const Vx
 }
 
 static void ScalarBboxTransformFrom(VxBbox &dest, const VxBbox &src, const VxMatrix &mat) {
-    VxVector center((src.Min.x + src.Max.x) * 0.5f,
-                    (src.Min.y + src.Max.y) * 0.5f,
-                    (src.Min.z + src.Max.z) * 0.5f);
-    Vx3DMultiplyMatrixVector(&dest.Min, mat, &center);
-
-    const float sizeX = src.Max.x - src.Min.x;
-    const float sizeY = src.Max.y - src.Min.y;
-    const float sizeZ = src.Max.z - src.Min.z;
-    const VxVector xVec(sizeX * mat[0][0], sizeX * mat[0][1], sizeX * mat[0][2]);
-    const VxVector yVec(sizeY * mat[1][0], sizeY * mat[1][1], sizeY * mat[1][2]);
-    const VxVector zVec(sizeZ * mat[2][0], sizeZ * mat[2][1], sizeZ * mat[2][2]);
-    const float halfX = (std::fabs(xVec.x) + std::fabs(yVec.x) + std::fabs(zVec.x)) * 0.5f;
-    const float halfY = (std::fabs(xVec.y) + std::fabs(yVec.y) + std::fabs(zVec.y)) * 0.5f;
-    const float halfZ = (std::fabs(xVec.z) + std::fabs(yVec.z) + std::fabs(zVec.z)) * 0.5f;
-
-    dest.Max.x = dest.Min.x + halfX;
-    dest.Max.y = dest.Min.y + halfY;
-    dest.Max.z = dest.Min.z + halfZ;
-    dest.Min.x = dest.Min.x - halfX;
-    dest.Min.y = dest.Min.y - halfY;
-    dest.Min.z = dest.Min.z - halfZ;
+    const VxVector center((src.Min.x + src.Max.x) * 0.5f,
+                          (src.Min.y + src.Max.y) * 0.5f,
+                          (src.Min.z + src.Max.z) * 0.5f);
+    const VxVector half((src.Min.x - src.Max.x) * 0.5f,
+                        (src.Min.y - src.Max.y) * 0.5f,
+                        (src.Min.z - src.Max.z) * 0.5f);
+    for (int c = 0; c < 3; ++c) {
+        const float world = mat[3][c] + center.y * mat[1][c] + center.x * mat[0][c] + center.z * mat[2][c];
+        const float extent = std::fabs(mat[0][c] * half.x) + std::fabs(mat[1][c] * half.y) + std::fabs(mat[2][c] * half.z);
+        dest.Max[c] = world + extent;
+        dest.Min[c] = world - extent;
+    }
 }
 
 static void ScalarProjectBoxZExtents(const VxMatrix &worldProjection, const VxBbox &box, float &zhMin, float &zhMax) {

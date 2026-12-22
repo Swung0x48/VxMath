@@ -225,6 +225,18 @@ TEST(BboxReferenceTest, BatchCountsZeroThroughSevenAndFourByteAlignedStridesWrit
 TEST(BboxReferenceTest, TransformToPreservesOriginalCornerOrderAcrossSevenAffineMaps) { RecordBbox(BboxTransformDataset(false,true)); }
 TEST(BboxReferenceTest, TransformFromMatchesIndependentEightCornerBounds) { RecordBbox(BboxTransformDataset()); }
 TEST(BboxReferenceTest, InPlaceTransformFromUsesAllSourceBoundsBeforeWriting) { RecordBbox(BboxTransformDataset(true)); }
+TEST(BboxReferenceTest, TransformFromKeepsTheOriginalOperationOrder) {
+    // Max then Min; the expected bits are the original VxMath.dll's.
+    struct Sample { float box[6],matrix[4][4];unsigned expected[6]; };
+    const Sample samples[]={
+        {{0.1f,0,1,0.1f,0,1},{{1,0,0,0},{0,1,0,0},{1,0,1,0},{0.2f,0,0,1}},{0x3fa66666,0,0x3f800000,0x3fa66666,0,0x3f800000}},
+        {{1e38f,1,1,-1e38f,-1,-1},{{2,0,0,0},{0,1,0,0},{0,0,1,0},{0,0,0,1}},{0x7f167699,0x3f800000,0x3f800000,0xff167699,0xbf800000,0xbf800000}},
+        {{1.3f,0.9f,3.1f,-1.1f,-0.3f,2.7f},{{0.6f,0,-0.8f,0},{0,1,0,0},{0.8f,0,0.6f,0},{10.1f,20.2f,30.3f,1}},{0x4155c291,0x41a8cccd,0x420428f6,0x4139999b,0x419f3333,0x41f70a3d}}};
+    for (const Sample &sample:samples) for (int inPlace=0;inPlace<2;++inPlace) {
+        VxBbox source;VxMatrix m;std::memcpy(&source,sample.box,24);std::memcpy(&m,sample.matrix,64);
+        VxBbox out=source;out.TransformFrom(inPlace?out:source,m);EXPECT_EQ(std::memcmp(&out,sample.expected,24),0);
+    }
+}
 #if defined(VX_SIMD_SSE)
 static void BboxDirectBatch(const VxBbox &box,int n,XBYTE *v,XDWORD stride,XDWORD *flags) { VxSIMDBboxClassifyVertices(&box,n,v,stride,flags); }
 TEST(BboxReferenceTest, DirectSimdBatchPreservesCompactVisibilityMask) { RecordBbox(BboxBatchDataset(BboxDirectBatch)); }

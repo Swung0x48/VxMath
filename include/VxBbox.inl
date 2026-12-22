@@ -350,17 +350,23 @@ inline void VxBbox::TransformFrom(const VxBbox &sbox, const VxMatrix &Mat) {
 #if defined(VX_SIMD_SSE)
     VxSIMDBboxTransformFrom(this, &sbox, &Mat);
 #else
-    VxVector center((sbox.Min.x+sbox.Max.x)*0.5f, (sbox.Min.y+sbox.Max.y)*0.5f, (sbox.Min.z+sbox.Max.z)*0.5f);
-    const float sizeX=sbox.Max.x-sbox.Min.x, sizeY=sbox.Max.y-sbox.Min.y, sizeZ=sbox.Max.z-sbox.Min.z;
-    Vx3DMultiplyMatrixVector(&Min, Mat, &center);
-    const VxVector xVec(sizeX*Mat[0][0], sizeX*Mat[0][1], sizeX*Mat[0][2]);
-    const VxVector yVec(sizeY*Mat[1][0], sizeY*Mat[1][1], sizeY*Mat[1][2]);
-    const VxVector zVec(sizeZ*Mat[2][0], sizeZ*Mat[2][1], sizeZ*Mat[2][2]);
-    const float halfX = (XAbs(xVec.x)+XAbs(yVec.x)+XAbs(zVec.x))*0.5f;
-    const float halfY = (XAbs(xVec.y)+XAbs(yVec.y)+XAbs(zVec.y))*0.5f;
-    const float halfZ = (XAbs(xVec.z)+XAbs(yVec.z)+XAbs(zVec.z))*0.5f;
-    Max.x = Min.x + halfX; Max.y = Min.y + halfY; Max.z = Min.z + halfZ;
-    Min.x = Min.x - halfX; Min.y = Min.y - halfY; Min.z = Min.z - halfZ;
+    // The original halves Min - Max first (only the magnitude is used) and adds the center terms in Y, X, Z order.
+    // Each step is stored as float, so that x87 code keeps no extra precision or range between them.
+    VxVector center(sbox.Min.x+sbox.Max.x, sbox.Min.y+sbox.Max.y, sbox.Min.z+sbox.Max.z);
+    VxVector half(sbox.Min.x-sbox.Max.x, sbox.Min.y-sbox.Max.y, sbox.Min.z-sbox.Max.z);
+    center.Set(center.x*0.5f, center.y*0.5f, center.z*0.5f);
+    half.Set(half.x*0.5f, half.y*0.5f, half.z*0.5f);
+    for (int c = 0; c < 3; ++c) {
+        const VxVector moved(center.x*Mat[0][c], center.y*Mat[1][c], center.z*Mat[2][c]);
+        const VxVector spread(Mat[0][c]*half.x, Mat[1][c]*half.y, Mat[2][c]*half.z);
+        float world = Mat[3][c] + moved.y;
+        world = world + moved.x;
+        world = world + moved.z;
+        float extent = XAbs(spread.x) + XAbs(spread.y);
+        extent = extent + XAbs(spread.z);
+        Max[c] = world + extent;
+        Min[c] = world - extent;
+    }
 #endif
 }
 
@@ -480,19 +486,20 @@ VX_SIMD_INLINE void VxSIMDBboxTransformTo(const VxBbox *self, VxVector *points, 
 
 VX_SIMD_INLINE void VxSIMDBboxTransformFrom(VxBbox *dest, const VxBbox *src, const VxMatrix *mat) noexcept {
     const __m128 low = VxSIMDLoadFloat3(&src->Min.x), high = VxSIMDLoadFloat3(&src->Max.x);
+    // The original halves Min - Max first (only the magnitude is used) and adds the center terms in Y, X, Z order.
     const __m128 center = _mm_mul_ps(_mm_add_ps(low, high), _mm_set1_ps(0.5f));
-    const __m128 size = _mm_sub_ps(high, low);
+    const __m128 half = _mm_mul_ps(_mm_sub_ps(low, high), _mm_set1_ps(0.5f));
     const __m128 row0 = _mm_loadu_ps(&(*mat)[0][0]), row1 = _mm_loadu_ps(&(*mat)[1][0]);
     const __m128 row2 = _mm_loadu_ps(&(*mat)[2][0]), translation = _mm_loadu_ps(&(*mat)[3][0]);
-    __m128 world = _mm_add_ps(_mm_mul_ps(row2, _mm_shuffle_ps(center, center, _MM_SHUFFLE(2,2,2,2))), translation);
-    world = _mm_add_ps(world, _mm_mul_ps(row1, _mm_shuffle_ps(center, center, _MM_SHUFFLE(1,1,1,1))));
+    __m128 world = _mm_add_ps(translation, _mm_mul_ps(row1, _mm_shuffle_ps(center, center, _MM_SHUFFLE(1,1,1,1))));
     world = _mm_add_ps(world, _mm_mul_ps(row0, _mm_shuffle_ps(center, center, _MM_SHUFFLE(0,0,0,0))));
-    const __m128 x = _mm_and_ps(_mm_mul_ps(row0, _mm_shuffle_ps(size, size, _MM_SHUFFLE(0,0,0,0))), VX_SIMD_ABS_MASK);
-    const __m128 y = _mm_and_ps(_mm_mul_ps(row1, _mm_shuffle_ps(size, size, _MM_SHUFFLE(1,1,1,1))), VX_SIMD_ABS_MASK);
-    const __m128 z = _mm_and_ps(_mm_mul_ps(row2, _mm_shuffle_ps(size, size, _MM_SHUFFLE(2,2,2,2))), VX_SIMD_ABS_MASK);
-    const __m128 half = _mm_mul_ps(_mm_add_ps(_mm_add_ps(x, y), z), _mm_set1_ps(0.5f));
-    VxSIMDStoreFloat3(&dest->Max.x, _mm_add_ps(world, half));
-    VxSIMDStoreFloat3(&dest->Min.x, _mm_sub_ps(world, half));
+    world = _mm_add_ps(world, _mm_mul_ps(row2, _mm_shuffle_ps(center, center, _MM_SHUFFLE(2,2,2,2))));
+    const __m128 x = _mm_and_ps(_mm_mul_ps(row0, _mm_shuffle_ps(half, half, _MM_SHUFFLE(0,0,0,0))), VX_SIMD_ABS_MASK);
+    const __m128 y = _mm_and_ps(_mm_mul_ps(row1, _mm_shuffle_ps(half, half, _MM_SHUFFLE(1,1,1,1))), VX_SIMD_ABS_MASK);
+    const __m128 z = _mm_and_ps(_mm_mul_ps(row2, _mm_shuffle_ps(half, half, _MM_SHUFFLE(2,2,2,2))), VX_SIMD_ABS_MASK);
+    const __m128 extent = _mm_add_ps(_mm_add_ps(x, y), z);
+    VxSIMDStoreFloat3(&dest->Max.x, _mm_add_ps(world, extent));
+    VxSIMDStoreFloat3(&dest->Min.x, _mm_sub_ps(world, extent));
 }
 
 #endif // VX_SIMD_SSE
