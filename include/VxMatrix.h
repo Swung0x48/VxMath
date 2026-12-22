@@ -98,7 +98,10 @@ inline void Vx3DRotateVectorMany(VxVector *ResultVector, const VxMatrix &Mat, co
  * @param ResultMat The resulting matrix (MatB * MatA in row-vector notation).
  * @param MatA The first matrix operand.
  * @param MatB The second matrix operand.
- * @remarks Applies MatB then MatA using their 3x3 blocks and translations; the last column is [0,0,0,1].
+ * @remarks Applies MatB then MatA using their 3x3 blocks and translations. The last column is [0,0,0,1],
+ * except with extended arithmetic and a separate ResultMat: then only [3][3] is fixed and the other three
+ * entries are computed from MatA's last column, as in the original library (zeros of either sign for finite
+ * affine input).
  * Use `Vx3DMultiplyMatrix4()` when projective terms must be preserved.
  */
 #if VXMATH_ENABLE_X87_EMULATION

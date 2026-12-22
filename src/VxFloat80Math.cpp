@@ -71,7 +71,9 @@ void Vx3DMultiplyMatrix(VxMatrix &result, const VxMatrix &a, const VxMatrix &b) 
                     sum = x87_add(math, sum, x87_from_f32(a[3][c]));
                 out[r][c] = x87_to_f32(math, sum);
             }
+        out[0][3] = out[1][3] = out[2][3] = 0;
     } else {
+        // The original evaluates the fourth column too and replaces only [3][3].
 #if defined(VX_SIMD_SSE)
         const __m128 a0 = _mm_loadu_ps(a[0]), a1 = _mm_loadu_ps(a[1]);
         const __m128 a2 = _mm_loadu_ps(a[2]), a3 = _mm_loadu_ps(a[3]);
@@ -84,16 +86,16 @@ void Vx3DMultiplyMatrix(VxMatrix &result, const VxMatrix &a, const VxMatrix &b) 
         }
 #else
         for (int r = 0; r < 4; ++r)
-            for (int c = 0; c < 3; ++c) {
-                const float x = VxFloat32Multiply(a[0][c], b[r][0]);
-                const float y = VxFloat32Multiply(a[1][c], b[r][1]);
-                const float z = VxFloat32Multiply(a[2][c], b[r][2]);
-                const float xy = VxFloat32Add(x, y);
+            for (int c = 0; c < 4; ++c) {
+                // The operand order selects the NaN that the original returns.
+                const float x = VxFloat32Multiply(b[r][0], a[0][c]);
+                const float y = VxFloat32Multiply(b[r][1], a[1][c]);
+                const float z = VxFloat32Multiply(b[r][2], a[2][c]);
+                const float xy = r == 2 ? VxFloat32Add(y, x) : VxFloat32Add(x, y);
                 out[r][c] = r == 3 ? VxFloat32Add(VxFloat32Add(z, a[3][c]), xy) : VxFloat32Add(xy, z);
             }
 #endif
     }
-    out[0][3] = out[1][3] = out[2][3] = 0;
     out[3][3] = 1;
     result = out;
 }

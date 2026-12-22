@@ -124,6 +124,31 @@ TEST(Float80Arithmetic, OriginalParentInverseWorksAtEveryPrecision) {
     }
 }
 
+TEST(Float80Arithmetic, MatrixProductFourthColumnFollowsTheOriginalBranches) {
+    const float left[2][4] = {{0, 0, 0, 1}, {2, 3, 4, 5}};
+    const uint32_t expected[2][4] = {{0x80000000u, 0, 0x80000000u, 0x3f800000u},
+                                     {0xc1100000u, 0x41a00000u, 0xc1a00000u, 0x3f800000u}};
+    const uint32_t constant[4] = {0, 0, 0, 0x3f800000u};
+    for (int sample = 0; sample < 2; ++sample) {
+        VxMatrix a = VxMatrix::Identity(), b = VxMatrix::Identity(), separate;
+        for (int row = 0; row < 4; ++row)
+            a[row][3] = left[sample][row];
+        b[0].Set(-1, -1, -1);
+        b[1].Set(1, 2, 3);
+        b[2].Set(-1, -2, -3);
+        b[3].Set(-1, -1, -1);
+        VxMatrix aliasLeft = a, aliasRight = b;
+        Vx3DMultiplyMatrix(separate, a, b);
+        Vx3DMultiplyMatrix(aliasLeft, aliasLeft, b);
+        Vx3DMultiplyMatrix(aliasRight, a, aliasRight);
+        for (int row = 0; row < 4; ++row) {
+            EXPECT_EQ(0, memcmp(&separate[row][3], &expected[sample][row], sizeof(float))) << sample << ',' << row;
+            EXPECT_EQ(0, memcmp(&aliasLeft[row][3], &constant[row], sizeof(float))) << sample << ',' << row;
+            EXPECT_EQ(0, memcmp(&aliasRight[row][3], &constant[row], sizeof(float))) << sample << ',' << row;
+        }
+    }
+}
+
 TEST(Float80Arithmetic, InverseCofactorNegationPreservesSignedZerosAtEveryRounding) {
     RestoreControl restore;
     const XWORD roundingModes[] = {0x0000, 0x0400, 0x0800, 0x0c00};
