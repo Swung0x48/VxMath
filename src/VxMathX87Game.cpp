@@ -5,6 +5,7 @@
 // included).
 #if defined(VX_X87_GAME)
 #include <ivu_x87.hxx>
+#include <ivu_x87_certified.hxx>
 
 typedef IVP_U_Float80 F;
 
@@ -49,33 +50,36 @@ void vx_x87_matrix_from_euler(float *m, float eax, float eay, float eaz)
 // VxMath.dll 0x1AD50 Vx3DInverseMatrix(VxMatrix &dest, const VxMatrix &m): the 3x3 cofactor inverse with the
 // determinant's positive and negative terms summed apart on the stack (the first term through a float store), a
 // zero determinant or |det/(pos-neg)| < 1e-15 leaving dest unwritten; the translation row from the stored result.
-void vx_x87_inverse_matrix(float *d, const float *m)
+// True when dest was written.  X: the model, or IVP_X87_Certified (doubles with a bound; ivu_x87_certified.hxx).
+template <class X>
+static IVP_X87_FORCEINLINE bool x87_inverse_matrix(X &x, float *d, const float *m)
 {
-    IVP_X87_Arithmetic x(IVP_X87_Control::current());
+    typedef typename IVP_X87_Wide<X>::type F;
+    typedef IVP_X87_Wide<X> Wide;
     auto L = [&](float v) { return x.load(v); };
-    const F zero = L(0.0f);
-    auto negative = [&](const F &v) { return x.compare(v, zero) == IVP_X87_Arithmetic::LESS; };
-    const F p0 = x.multiply(L(m[5]), L(m[10]));
+    const auto zero = x.load(0.0);
+    auto negative = [&](const auto &v) { return x.compare(v, zero) == IVP_X87_Arithmetic::LESS; };
+    const auto p0 = x.multiply(L(m[5]), L(m[10]));
     const float t0 = x.store_float(p0);
     const float s = x.store_float(x.multiply(p0, L(m[0])));
     F pos, neg;
-    if (negative(x.multiply(p0, L(m[0])))) { pos = L(0.0f); neg = L(s); }
-    else { pos = L(s); neg = zero; }
-    auto acc = [&](const F &t) { if (negative(t)) neg = x.add(neg, t); else pos = x.add(pos, t); };
+    if (negative(x.multiply(p0, L(m[0])))) { pos = Wide::from(zero); neg = Wide::from(x.load((double)s)); }
+    else { pos = Wide::from(x.load((double)s)); neg = Wide::from(zero); }
+    auto acc = [&](const auto &t) { if (negative(t)) neg = x.add(neg, t); else pos = x.add(pos, t); };
     acc(x.multiply(x.multiply(L(m[6]), L(m[8])), L(m[1])));
     acc(x.multiply(x.multiply(L(m[2]), L(m[4])), L(m[9])));
     acc(x.negate(x.multiply(x.multiply(L(m[2]), L(m[8])), L(m[5]))));
     acc(x.negate(x.multiply(x.multiply(L(m[4]), L(m[10])), L(m[1]))));
-    const F p4 = x.multiply(L(m[6]), L(m[9]));
+    const auto p4 = x.multiply(L(m[6]), L(m[9]));
     const float t4 = x.store_float(p4);
     acc(x.negate(x.multiply(p4, L(m[0]))));
-    const F det = x.add(neg, pos);
+    const auto det = x.add(neg, pos);
     const float sdet = x.store_float(det);
     const IVP_X87_Arithmetic::Relation r = x.compare(det, zero);
-    if (r == IVP_X87_Arithmetic::EQUAL) return;
-    const F ratio = x.absolute(x.divide(L(sdet), x.subtract(pos, neg)));
-    if (x.compare(ratio, x.load(1e-15)) == IVP_X87_Arithmetic::LESS) return;
-    const F inv = x.divide(L(1.0f), L(sdet));
+    if (r == IVP_X87_Arithmetic::EQUAL) return false;
+    const auto ratio = x.absolute(x.divide(L(sdet), x.subtract(pos, neg)));
+    if (x.compare(ratio, x.load(1e-15)) == IVP_X87_Arithmetic::LESS) return false;
+    const auto inv = x.divide(L(1.0f), L(sdet));
     auto cof = [&](int a, int b, int c, int e) { return x.subtract(x.multiply(L(m[a]), L(m[b])), x.multiply(L(m[c]), L(m[e]))); };
     d[0] = x.store_float(x.multiply(x.subtract(L(t0), L(t4)), inv));
     d[4] = x.store_float(x.negate(x.multiply(cof(4, 10, 6, 8), inv)));
@@ -94,5 +98,21 @@ void vx_x87_inverse_matrix(float *d, const float *m)
     d[14] = x.store_float(x.negate(x.add(x.add(x.multiply(L(d[10]), L(m[14])), x.multiply(L(m[13]), L(d[6]))),
                                          x.multiply(L(m[12]), L(d[2])))));
     d[15] = 1.0f;
+    return true;
+}
+
+void vx_x87_inverse_matrix(float *d, const float *m)
+{
+    if (d + 16 > m && m + 16 > d) // the routine reads m again after it has written into d
+    {
+        IVP_X87_Arithmetic x(IVP_X87_Control::current());
+        x87_inverse_matrix(x, d, m);
+        return;
+    }
+    struct Inverse { float d[16]; int32_t written; };
+    const Inverse inverse = ivp_x87_evaluate<Inverse>("matrix inverse",
+        [&](auto &x, Inverse &result) { result.written = x87_inverse_matrix(x, result.d, m); });
+    if (inverse.written)
+        for (int i = 0; i < 16; ++i) d[i] = inverse.d[i];
 }
 #endif
