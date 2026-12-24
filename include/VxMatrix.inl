@@ -336,8 +336,8 @@ inline void Vx3DMultiplyMatrix4(VxMatrix &ResultMat, const VxMatrix &MatA, const
 }
 
 #if defined(VX_X87_GAME)
-// BallanceMMO x87-soft headless engine (VX_X87_GAME): the routines the 2002 VxMath.dll computes in x87 code, on the
-// IVP x87 model at the game thread's precision (VxMathX87Game.cpp).  The SSE-path routines (Vx3DMultiplyMatrix,
+// BallanceMMO x87-soft headless engine (VX_X87_GAME): the routines the 2002 VxMath.dll computes in x87 code, in
+// libx87 at the game thread's precision (VxMathX87Game.cpp).  The SSE-path routines (Vx3DMultiplyMatrix,
 // Vx3DRotateVector, ...) need none: the 2002 DLL takes its SSE path on every SSE CPU.
 void vx_x87_inverse_matrix(float *d, const float *m);
 void vx_x87_matrix_from_euler(float *m, float eax, float eay, float eaz);

@@ -4,3 +4,7 @@
 [submodule "deps/simde"]
 	path = deps/simde
 	url = https://github.com/simd-everywhere/simde.git
+[submodule "deps/libx87"]
+	path = deps/libx87
+	url = https://github.com/Swung0x48/libx87.git
+	branch = bmmo
