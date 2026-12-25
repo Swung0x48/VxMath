@@ -2,6 +2,7 @@
 #define XCLASSARRAY_H
 
 #include "VxMathDefines.h"
+#include "XSort.h"
 #include "XUtil.h"
 
 #if VX_HAS_CXX11
@@ -510,12 +511,12 @@ public:
     }
 
     /**
-     * @brief Sorts the array using the C standard library's `qsort`.
+     * @brief Sorts the array with XSort().
      * @param Fct An optional pointer to a comparison function.
      */
     void Sort(VxSortFunc Fct = XCompare) {
         if (Size() > 1) {
-            qsort(m_Begin, Size(), sizeof(T), Fct);
+            XSort(m_Begin, Size(), sizeof(T), Fct);
         }
     }
 

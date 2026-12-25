@@ -2,6 +2,7 @@
 #define XARRAY_H
 
 #include "VxMathDefines.h"
+#include "XSort.h"
 #include "XUtil.h"
 
 #if VX_HAS_CXX11
@@ -833,12 +834,12 @@ public:
     }
 
     /**
-     * @brief Sorts the array using the C standard library's `qsort`.
+     * @brief Sorts the array with XSort().
      * @param compare An optional pointer to a comparison function.
      */
     void Sort(VxSortFunc compare = XCompare) {
         if (Size() > 1)
-            qsort(m_Begin, Size(), sizeof(T), compare);
+            XSort(m_Begin, Size(), sizeof(T), compare);
     }
 
     /**
