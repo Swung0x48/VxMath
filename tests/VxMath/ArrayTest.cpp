@@ -7,6 +7,70 @@
 #include <initializer_list>
 #include <type_traits>
 #include <utility>
+#include <vector>
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
+// The key alone decides the order, the tag tells elements with equal keys apart.
+struct TaggedKey {
+    int key, tag;
+    bool operator<(const TaggedKey &o) const { return key < o.key; }
+    bool operator>(const TaggedKey &o) const { return key > o.key; }
+    bool operator==(const TaggedKey &o) const { return key == o.key && tag == o.tag; }
+};
+
+template <class Array>
+static void ExpectOriginalOrderOfEqualKeys() {
+    // 20 elements with keys 0,1,2,0,1,2...; the tags are what msvcrt.dll's qsort returns.
+    static const int expected[20] = {0, 9, 18, 3, 15, 6, 12, 4, 1, 10, 13, 7, 16, 19, 8, 5, 17, 2, 14, 11};
+    Array arr;
+    for (int i = 0; i < 20; ++i) {
+        TaggedKey item = {i % 3, i};
+        arr.PushBack(item);
+    }
+    arr.Sort();
+    for (int i = 0; i < 20; ++i) {
+        EXPECT_EQ(arr[i].tag, expected[i]) << i;
+    }
+}
+
+TEST(SortOrder, EqualKeysKeepTheOriginalOrder) {
+    ExpectOriginalOrderOfEqualKeys<XArray<TaggedKey>>();
+    ExpectOriginalOrderOfEqualKeys<XSArray<TaggedKey>>();
+    ExpectOriginalOrderOfEqualKeys<XClassArray<TaggedKey>>();
+}
+
+#if defined(_WIN32)
+TEST(SortOrder, MatchesTheQsortOfMsvcrt) {
+    typedef void (__cdecl *QsortFunction)(void *, size_t, size_t, int (__cdecl *)(const void *, const void *));
+    HMODULE runtime = LoadLibraryA("msvcrt.dll");
+    ASSERT_NE(runtime, nullptr);
+    QsortFunction original = reinterpret_cast<QsortFunction>(GetProcAddress(runtime, "qsort"));
+    ASSERT_NE(original, nullptr);
+    unsigned random = 1;
+    for (int round = 0; round < 20000; ++round) {
+        random = random * 1103515245u + 12345u;
+        const int count = 1 + (random >> 16) % 300;
+        random = random * 1103515245u + 12345u;
+        const int keys = 1 + (random >> 16) % (round % 2 ? 5 : 400);
+        std::vector<TaggedKey> expected(count);
+        for (int i = 0; i < count; ++i) {
+            random = random * 1103515245u + 12345u;
+            expected[i].key = (random >> 16) % keys;
+            expected[i].tag = i;
+        }
+        std::vector<TaggedKey> actual(expected);
+        original(expected.data(), count, sizeof(TaggedKey), XArray<TaggedKey>::XCompare);
+        XSort(actual.data(), count, sizeof(TaggedKey), XArray<TaggedKey>::XCompare);
+        ASSERT_TRUE(expected == actual) << "round " << round << ", " << count << " elements, " << keys << " keys";
+    }
+    FreeLibrary(runtime);
+}
+#endif
 
 // Test simple types with XArray
 class XArrayTest : public ::testing::Test {

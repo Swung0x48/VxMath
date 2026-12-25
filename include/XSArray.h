@@ -2,6 +2,7 @@
 #define XSARRAY_H
 
 #include "VxMathDefines.h"
+#include "XSort.h"
 #include "XUtil.h"
 
 #if VX_HAS_CXX11
@@ -389,9 +390,9 @@ public:
         return (*(T *) elem1 > *(T *) elem2) ? 1 : ((*(T *) elem1 < *(T *) elem2) ? -1 : 0);
     }
 
-    /// @brief Sorts the array using the C standard library's `qsort`.
+    /// @brief Sorts the array with XSort().
     void Sort(VxSortFunc compare = XCompare) {
-        if (Size() > 1) qsort(m_Begin, Size(), sizeof(T), compare);
+        if (Size() > 1) XSort(m_Begin, Size(), sizeof(T), compare);
     }
 
     /// @brief Sorts the array using bubble sort.
