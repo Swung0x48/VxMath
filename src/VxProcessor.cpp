@@ -365,8 +365,6 @@ static bool InitializeProcessorDetection() {
     fprintf(stderr, "VxMath: Detecting processor------------------------\n");
 #endif
 
-    MeasureProcessorTiming();
-
     g_ProcessorType = DetermineProcessorType();
     GetProcessorNameFromCpuid(g_ProcDescription, sizeof(g_ProcDescription));
 
@@ -375,9 +373,24 @@ static bool InitializeProcessorDetection() {
     g_ProcessorFeatures |= PROC_HASFPU;
 
     DetectInstructionSets();
+
+    return true;
+}
+
+// Measuring the clock sleeps for 50 ms or more, so it waits until the frequency or the description, which names it, is
+// asked for.
+static bool InitializeProcessorTiming() {
+    VxDetectProcessor();
+    MeasureProcessorTiming();
     FormatProcessorDescription();
 
     return true;
+}
+
+static void EnsureProcessorTiming() {
+    static const bool initialized = InitializeProcessorTiming();
+
+    (void) initialized;
 }
 
 void VxDetectProcessor() {
@@ -387,12 +400,12 @@ void VxDetectProcessor() {
 }
 
 const char *GetProcessorDescription() {
-    VxDetectProcessor();
+    EnsureProcessorTiming();
     return g_ProcDescription;
 }
 
 int GetProcessorFrequency() {
-    VxDetectProcessor();
+    EnsureProcessorTiming();
     return g_ProcessorFrequency;
 }
 
