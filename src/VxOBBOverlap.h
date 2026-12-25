@@ -3,6 +3,8 @@
 
 #include <math.h>
 
+#include <libx87/cert.h>
+
 #include "VxOBB.h"
 #include "VxFloat80.h"
 #include "VxFPUControlWord.h"
@@ -28,14 +30,52 @@ static VxFloat80 VxOBBProductSum(VxFloatContext &context, const float *pairs, in
     return sum;
 }
 
+// The same sum in binary64, where the products are exact, and a bound on its distance from the 64-bit one of the x87: three
+// additions, in any rounding.
+struct VxOBBSum {
+    double Value, Bound;
+};
+static VxOBBSum VxOBBProductSum64(const float *pairs, int count, bool paired = false) {
+    double products[4], size = 0;
+    for (int i = 0; i < count; ++i) {
+        products[i] = double(pairs[i * 2]) * pairs[i * 2 + 1];
+        size += fabs(products[i]);
+    }
+    double value = products[0];
+    if (paired) {
+        value = (value + products[1]) + (products[2] + products[3]);
+    } else {
+        for (int i = 1; i < count; ++i)
+            value += products[i];
+    }
+    const VxOBBSum sum = {value, 8 * X87_CERT_U53_GUARD * size};
+    return sum;
+}
+static bool VxOBBIsExtendedNearest(const VxFloatContext &context) {
+    return context.Precision == VXFLOAT_PRECISION_64 && context.Rounding == VXFLOAT_ROUND_NEAREST;
+}
+
 static float VxOBBDot3(VxFloatContext &context, const VxVector &a, const VxVector &b, int first, int second,
                        int third) {
     const float pairs[] = {a[first], b[first], a[second], b[second], a[third], b[third]};
+    if (VxOBBIsExtendedNearest(context)) {
+        const VxOBBSum sum = VxOBBProductSum64(pairs, 3);
+        float stored;
+        if (x87_cert_to_float(sum.Value, sum.Bound, &stored))
+            return stored;
+    }
     return VxFloat80StoreFloat(context, VxOBBProductSum(context, pairs, 3));
 }
 
 static bool VxOBBRadiusContains(VxFloatContext &context, const float *radiusPairs, const float *projectionPairs,
                                 int projectionTerms, bool paired = false) {
+    if (VxOBBIsExtendedNearest(context)) {
+        const VxOBBSum radius = VxOBBProductSum64(radiusPairs, 4, paired);
+        const VxOBBSum projection = VxOBBProductSum64(projectionPairs, projectionTerms);
+        const double excess = radius.Value - fabs(projection.Value);
+        if (fabs(excess) > 2 * (radius.Bound + projection.Bound))
+            return excess > 0;
+    }
     const VxFloat80 radius = VxOBBProductSum(context, radiusPairs, 4, paired);
     const VxFloat80 projection = VxOBBProductSum(context, projectionPairs, projectionTerms);
     // All fifteen original comparisons accept unordered results.

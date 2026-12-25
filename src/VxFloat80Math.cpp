@@ -37,13 +37,29 @@ static x87_float80_t VxExtendedLength(x87_ctx_t math, const VxVector &axis) {
     const x87_float80_t z = VxExtendedProduct(math, axis.z, axis.z);
     return x87_sqrt(math, x87_round_f32(math, x87_add(math, x87_add(math, x, y), z)));
 }
+// The stored square of the length, from binary64 with a bound on its distance from the x87's sum. False when not certain.
+static bool VxSquareLengthCertified(const VxVector &axis, float &square) {
+    const double sum = double(axis.x) * axis.x + double(axis.y) * axis.y + double(axis.z) * axis.z;
+    return x87_cert_to_float(sum, 4 * X87_CERT_U53_GUARD * sum, &square);
+}
 float Magnitude(const VxVector &axis) {
     const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
+    float square;
+    if (math.fast_64rn && VxSquareLengthCertified(axis, square))
+        return sqrtf(square); // a root of 24 bits rounded to 64 bits first is the same
     return x87_to_f32(math, VxExtendedLength(math, axis));
 }
 const VxVector Normalize(const VxVector &input) {
     VxVector axis = input;
     const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
+    float square, scale;
+    if (math.fast_64rn && VxSquareLengthCertified(axis, square) && square > 0) {
+        const double quotient = 1.0 / sqrt(double(square));
+        if (x87_cert_to_float(quotient, 4 * X87_CERT_U53_GUARD * quotient, &scale)) {
+            axis.Set(axis.x * scale, axis.y * scale, axis.z * scale); // products of two floats are exact before the store
+            return axis;
+        }
+    }
     const x87_float80_t length = VxExtendedLength(math, axis);
     const float inverse = x87_to_f32(math, x87_div(math, x87_from_f32(1.0f), length));
     axis.Set(x87_to_f32(math, VxExtendedProduct(math, axis.x, inverse)),

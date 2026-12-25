@@ -1,3 +1,6 @@
+#if VXMATH_ENABLE_X87_EMULATION
+#include <libx87/cert.h> // for VxOBBOverlap.h, before windows.h and its macro "near"
+#endif
 #include "VxIntersect.h"
 
 #include <atomic>
