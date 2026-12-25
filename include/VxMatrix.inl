@@ -341,6 +341,7 @@ inline void Vx3DMultiplyMatrix4(VxMatrix &ResultMat, const VxMatrix &MatA, const
 // Vx3DRotateVector, ...) need none: the 2002 DLL takes its SSE path on every SSE CPU.
 void vx_x87_inverse_matrix(float *d, const float *m);
 void vx_x87_matrix_from_euler(float *m, float eax, float eay, float eaz);
+void vx_x87_matrix_from_rotation(float *m, const float *axis, float angle);
 #endif
 inline void Vx3DInverseMatrix(VxMatrix &InverseMat, const VxMatrix &Mat) {
 #if defined(VX_X87_GAME)

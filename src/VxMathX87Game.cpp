@@ -217,4 +217,41 @@ void vx_x87_inverse_matrix(float *d, const float *m)
     }
     x87_inverse_matrix(x, d, m);
 }
+
+// VxMath.dll 0x1AF90 Vx3DMatrixFromRotation(VxMatrix&, const VxVector &axis, float angle) after its VxVector::Normalize
+// of the axis (0x2C00, on an SSE CPU rsqrtss: the caller passes the axis as that leaves it).  It is the transpose of
+// the inline Vx3DMatrixFromRotation (m[0][1] = xyt - zs), has no small-angle case, and rounds as below: fcos / fsin
+// stored to float, xx, yy, xy, xz kept on the stack, zz and yz stored.
+void vx_x87_matrix_from_rotation(float *m, const float *axis, float angle)
+{
+    const VxX87 x = {vx_x87_context()};
+    const F one = x.load(1.0f);
+    const F ax = x.load(axis[0]), ay = x.load(axis[1]), az = x.load(axis[2]);
+    const F xx = x.multiply(ax, ax), yy = x.multiply(ay, ay);
+    const float zz = x.store_float(x.multiply(az, az));
+    const F xy = x.multiply(ay, ax), xz = x.multiply(az, ax);
+    const float yz = x.store_float(x.multiply(az, ay));
+    const float c = x.store_float(x.cosine(x.load(angle)));
+    const float s = x.store_float(x.sine(x.load(angle)));
+    auto diagonal = [&](const F &q) { return x.store_float(x.add(x.multiply(x.subtract(one, q), x.load(c)), q)); };
+    const F t = x.subtract(one, x.load(c));
+    const float tf = x.store_float(t);
+    const float xyt = x.store_float(x.multiply(t, xy));
+    const F zs = x.multiply(x.load(s), az);
+    const float xzt = x.store_float(x.multiply(x.load(tf), xz));
+    const float ys = x.store_float(x.multiply(x.load(s), ay));
+    const F yzt = x.multiply(x.load(tf), x.load(yz));
+    const F xs = x.multiply(x.load(s), ax);
+    m[0] = diagonal(xx);
+    m[1] = x.store_float(x.subtract(x.load(xyt), x.load(x.store_float(zs))));
+    m[2] = x.store_float(x.add(x.load(ys), x.load(xzt)));
+    m[4] = x.store_float(x.add(zs, x.load(xyt)));
+    m[5] = diagonal(yy);
+    m[6] = x.store_float(x.subtract(yzt, xs));
+    m[8] = x.store_float(x.subtract(x.load(xzt), x.load(ys)));
+    m[9] = x.store_float(x.add(xs, yzt));
+    m[10] = diagonal(x.load(zz));
+    m[3] = m[7] = m[11] = m[12] = m[13] = m[14] = 0.0f;
+    m[15] = 1.0f;
+}
 #endif
