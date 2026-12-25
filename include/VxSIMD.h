@@ -228,11 +228,9 @@
 #  endif
 #endif
 
-/* FMA (used for the VX_FMADD_PS / VX_FNMADD_PS macro fallbacks) */
-#if defined(__FMA__) || defined(VX_SIMD_FMA)
-#  ifndef VX_SIMD_FMA
-#    define VX_SIMD_FMA 1
-#  endif
+/* FMA for the VX_FMADD_PS family, only on request: a fused operation rounds once, so taking it from __FMA__ would let
+ * the flags of each including file change the results of the inline functions. */
+#if defined(VX_SIMD_FMA)
 #  if defined(VX_SIMD_USE_SIMDE)
 #    include <simde/x86/fma.h>
 #  else
@@ -250,7 +248,7 @@
 // ============================================================================
 // FMA Macros (like DirectXMath XM_FMADD_PS)
 // ============================================================================
-// These macros use FMA instructions when available, falling back to mul+add.
+// These macros use FMA instructions when VX_SIMD_FMA is defined, mul+add otherwise.
 // FMA provides better precision (single rounding) and can be faster on modern CPUs.
 
 #if defined(VX_SIMD_FMA)
