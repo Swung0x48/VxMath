@@ -645,6 +645,7 @@ inline void Vx3DMatrixFromRotationAndOrigin(VxMatrix &ResultMat, const VxVector 
     ResultMat[3][3] = 1.0f;
 }
 
+#if !VXMATH_ENABLE_X87_EMULATION
 inline void Vx3DMatrixFromEulerAngles(VxMatrix &Mat, float eax, float eay, float eaz) {
     float cx, sx, cy, sy, cz, sz;
     if (fabsf(eax) <= 1e-8f) { cx = 1.0f; sx = 0.0f; } else { VxRotationSinCos(eax, sx, cx); }
@@ -658,6 +659,7 @@ inline void Vx3DMatrixFromEulerAngles(VxMatrix &Mat, float eax, float eay, float
     Mat[2][0] = cxcz*sy + sxsz;   Mat[2][1] = cxsz*sy - sxcz;   Mat[2][2] = cx*cy;  Mat[2][3] = 0.0f;
     Mat[3][0] = 0.0f;              Mat[3][1] = 0.0f;              Mat[3][2] = 0.0f;   Mat[3][3] = 1.0f;
 }
+#endif
 
 inline void Vx3DMatrixToEulerAngles(const VxMatrix &Mat, float *eax, float *eay, float *eaz) {
     const float m00=Mat[0][0], m01=Mat[0][1], m02=Mat[0][2];

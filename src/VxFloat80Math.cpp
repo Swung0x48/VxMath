@@ -200,3 +200,76 @@ void Vx3DInverseMatrix(VxMatrix &result, const VxMatrix &source) {
     out[3][3] = 1;
     result = out;
 }
+
+// 0x2429B280. The sines and cosines are stored to float, except the cosine of eaz, which stays in its register until
+// its products are stored. An angle of at most 1e-8 (a double) counts as zero.
+void Vx3DMatrixFromEulerAngles(VxMatrix &Mat, float eax, float eay, float eaz)
+{
+    float *const m = &Mat[0][0];
+    const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
+    const x87_float80_t eps = x87_from_f64(9.99999993922529e-09);   // the qword at 0x242a0238
+    float cx = x87_to_f32(math, x87_cos(math, x87_from_f32(eax)));
+    float cy = x87_to_f32(math, x87_cos(math, x87_from_f32(eay)));
+    x87_float80_t cz = x87_cos(math, x87_from_f32(eaz));
+    float sx = x87_to_f32(math, x87_sin(math, x87_from_f32(eax)));
+    float sy = x87_to_f32(math, x87_sin(math, x87_from_f32(eay)));
+    float sz = x87_to_f32(math, x87_sin(math, x87_from_f32(eaz)));
+    auto small = [&](float a) {
+        const x87_rel_t r = x87_compare(x87_abs(x87_from_f32(a)), eps);
+        return r == X87_LESS || r == X87_EQUAL;   // test ah,0x41; jp
+    };
+    if (small(eax)) { cx = 1.0f; sx = 0.0f; }
+    if (small(eay)) { cy = 1.0f; sy = 0.0f; }
+    if (small(eaz)) { cz = x87_from_f32(1.0f); sz = 0.0f; }
+    const float t24 = x87_to_f32(math, x87_mul(math, x87_from_f32(cx), cz));
+    const float t28 = x87_to_f32(math, x87_mul(math, x87_from_f32(sz), x87_from_f32(cx)));
+    const float t14 = x87_to_f32(math, x87_mul(math, x87_from_f32(sx), cz));
+    const float t20 = x87_to_f32(math, x87_mul(math, x87_from_f32(sz), x87_from_f32(sx)));
+    m[0] = x87_to_f32(math, x87_mul(math, cz, x87_from_f32(cy)));
+    m[4] = x87_to_f32(math, x87_sub(math, x87_mul(math, x87_from_f32(t14), x87_from_f32(sy)), x87_from_f32(t28)));
+    m[8] = x87_to_f32(math, x87_add(math, x87_mul(math, x87_from_f32(t24), x87_from_f32(sy)), x87_from_f32(t20)));
+    m[1] = x87_to_f32(math, x87_mul(math, x87_from_f32(sz), x87_from_f32(cy)));
+    m[5] = x87_to_f32(math, x87_add(math, x87_mul(math, x87_from_f32(t20), x87_from_f32(sy)), x87_from_f32(t24)));
+    m[9] = x87_to_f32(math, x87_sub(math, x87_mul(math, x87_from_f32(t28), x87_from_f32(sy)), x87_from_f32(t14)));
+    m[2] = x87_to_f32(math, x87_neg(x87_from_f32(sy)));
+    m[6] = x87_to_f32(math, x87_mul(math, x87_from_f32(sx), x87_from_f32(cy)));
+    m[10] = x87_to_f32(math, x87_mul(math, x87_from_f32(cy), x87_from_f32(cx)));
+    m[12] = m[13] = m[14] = 0.0f;
+    m[3] = m[7] = m[11] = 0.0f;
+    m[15] = 1.0f;
+}
+
+// 0x2429AF90 after its normalization of the axis. Sine and cosine are stored to float; xx, yy, xy and xz stay in
+// registers, zz and yz are stored. No case for small angles.
+void vx_x87_matrix_from_rotation(float *m, const float *axis, float angle)
+{
+    const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
+    const x87_float80_t one = x87_from_f32(1.0f);
+    const x87_float80_t ax = x87_from_f32(axis[0]), ay = x87_from_f32(axis[1]), az = x87_from_f32(axis[2]);
+    const x87_float80_t xx = x87_mul(math, ax, ax), yy = x87_mul(math, ay, ay);
+    const float zz = x87_to_f32(math, x87_mul(math, az, az));
+    const x87_float80_t xy = x87_mul(math, ay, ax), xz = x87_mul(math, az, ax);
+    const float yz = x87_to_f32(math, x87_mul(math, az, ay));
+    const float c = x87_to_f32(math, x87_cos(math, x87_from_f32(angle)));
+    const float s = x87_to_f32(math, x87_sin(math, x87_from_f32(angle)));
+    auto diagonal = [&](const x87_float80_t &q) { return x87_to_f32(math, x87_add(math, x87_mul(math, x87_sub(math, one, q), x87_from_f32(c)), q)); };
+    const x87_float80_t t = x87_sub(math, one, x87_from_f32(c));
+    const float tf = x87_to_f32(math, t);
+    const float xyt = x87_to_f32(math, x87_mul(math, t, xy));
+    const x87_float80_t zs = x87_mul(math, x87_from_f32(s), az);
+    const float xzt = x87_to_f32(math, x87_mul(math, x87_from_f32(tf), xz));
+    const float ys = x87_to_f32(math, x87_mul(math, x87_from_f32(s), ay));
+    const x87_float80_t yzt = x87_mul(math, x87_from_f32(tf), x87_from_f32(yz));
+    const x87_float80_t xs = x87_mul(math, x87_from_f32(s), ax);
+    m[0] = diagonal(xx);
+    m[1] = x87_to_f32(math, x87_sub(math, x87_from_f32(xyt), x87_from_f32(x87_to_f32(math, zs))));
+    m[2] = x87_to_f32(math, x87_add(math, x87_from_f32(ys), x87_from_f32(xzt)));
+    m[4] = x87_to_f32(math, x87_add(math, zs, x87_from_f32(xyt)));
+    m[5] = diagonal(yy);
+    m[6] = x87_to_f32(math, x87_sub(math, yzt, xs));
+    m[8] = x87_to_f32(math, x87_sub(math, x87_from_f32(xzt), x87_from_f32(ys)));
+    m[9] = x87_to_f32(math, x87_add(math, xs, yzt));
+    m[10] = diagonal(x87_from_f32(zz));
+    m[3] = m[7] = m[11] = m[12] = m[13] = m[14] = 0.0f;
+    m[15] = 1.0f;
+}

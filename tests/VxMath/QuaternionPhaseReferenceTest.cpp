@@ -58,6 +58,10 @@ TEST(QuaternionPhaseReferenceTest, AxisConstructorAndFromRotationMatchIndependen
 TEST(QuaternionPhaseReferenceTest, EulerMatrixAndQuaternionKeepTheirNegativeAngleConvention) {
     for (const auto &sample : TrigonometricReference::Samples) {
         if (!IsLargeFloatPhase(sample.angle)) continue;
+#if VXMATH_ENABLE_X87_EMULATION
+        // As the original's fsin and fcos: they reduce by a pi of 66 bits, and from 2^63 on not at all.
+        if (fabs(sample.angle) > 1e15) continue;
+#endif
         for (int axis = 0; axis < 3; ++axis) {
             SCOPED_TRACE(sample.angle);
             SCOPED_TRACE(axis);
