@@ -136,10 +136,19 @@ inline VxVector &VxVector::operator/=(float s) {
 
 inline const VxVector operator+(const VxVector &v) { return v; }
 inline const VxVector operator-(const VxVector &v) { return VxVector(-v.x, -v.y, -v.z); }
-inline const VxVector operator+(const VxVector &v1, const VxVector &v2) { VxVector r = v1; r += v2; return r; }
-inline const VxVector operator-(const VxVector &v1, const VxVector &v2) { VxVector r = v1; r -= v2; return r; }
-inline const VxVector operator*(const VxVector &v1, const VxVector &v2) { VxVector r = v1; r *= v2; return r; }
-inline const VxVector operator/(const VxVector &v1, const VxVector &v2) { VxVector r = v1; r /= v2; return r; }
+// A vector is often written as three floats and used at once. Reading two of them with one load would wait for the stores,
+// so the operators below read each by itself; they store x and y together, which serves a reader of one as well as of both.
+inline VxVector VxVectorOf(float x, float y, float z) {
+    VxVector r(x, y, z);
+#if defined(VX_SIMD_SSE2)
+    _mm_storel_epi64(reinterpret_cast<__m128i *>(&r.x), _mm_castps_si128(_mm_unpacklo_ps(_mm_set_ss(x), _mm_set_ss(y))));
+#endif
+    return r;
+}
+inline const VxVector operator+(const VxVector &v1, const VxVector &v2) { return VxVectorOf(v1.x + v2.x, v1.y + v2.y, v1.z + v2.z); }
+inline const VxVector operator-(const VxVector &v1, const VxVector &v2) { return VxVectorOf(v1.x - v2.x, v1.y - v2.y, v1.z - v2.z); }
+inline const VxVector operator*(const VxVector &v1, const VxVector &v2) { return VxVectorOf(v1.x * v2.x, v1.y * v2.y, v1.z * v2.z); }
+inline const VxVector operator/(const VxVector &v1, const VxVector &v2) { return VxVectorOf(v1.x / v2.x, v1.y / v2.y, v1.z / v2.z); }
 inline int operator<(const VxVector &v1, const VxVector &v2) {
 #if defined(VX_SIMD_SSE)
     __m128 a = VxSIMDLoadFloat3(&v1.x);
@@ -158,9 +167,9 @@ inline int operator<=(const VxVector &v1, const VxVector &v2) {
     return v1[0] <= v2[0] && v1[1] <= v2[1] && v1[2] <= v2[2];
 #endif
 }
-inline const VxVector operator*(const VxVector &v, float s) { VxVector r = v; r *= s; return r; }
-inline const VxVector operator*(float s, const VxVector &v) { VxVector r = v; r *= s; return r; }
-inline const VxVector operator/(const VxVector &v, float s) { VxVector r = v; r /= s; return r; }
+inline const VxVector operator*(const VxVector &v, float s) { return VxVectorOf(v.x * s, v.y * s, v.z * s); }
+inline const VxVector operator*(float s, const VxVector &v) { return v * s; }
+inline const VxVector operator/(const VxVector &v, float s) { return v * (1.0f / s); }
 inline int operator==(const VxVector &v1, const VxVector &v2) {
 #if defined(VX_SIMD_SSE)
     __m128 a = VxSIMDLoadFloat3(&v1.x);
