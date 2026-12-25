@@ -164,7 +164,15 @@ inline void Vx3DMatrixFromRotationAndOrigin(VxMatrix &ResultMat, const VxVector 
  * @param eay The rotation around the Y-axis (yaw) in radians.
  * @param eaz The rotation around the Z-axis (roll) in radians.
  */
+#if VXMATH_ENABLE_X87_EMULATION
+VX_EXPORT void Vx3DMatrixFromEulerAngles(VxMatrix &Mat, float eax, float eay, float eaz);
+
+/// The original's Vx3DMatrixFromRotation (0x2429AF90) from an axis as the original's normalization leaves it (an
+/// estimate on an SSE CPU, so that is the caller's), sixteen floats by rows, at the thread's precision.
+VX_EXPORT void vx_x87_matrix_from_rotation(float *m, const float *axis, float angle);
+#else
 inline void Vx3DMatrixFromEulerAngles(VxMatrix &Mat, float eax, float eay, float eaz);
+#endif
 
 /**
  * @brief Extracts angles for the row-vector rotation Rx * Ry * Rz.
