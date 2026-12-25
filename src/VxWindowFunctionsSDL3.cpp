@@ -21,6 +21,9 @@
 #include <stdio.h>
 #include <ctype.h>
 
+#include <filesystem>
+#include <system_error>
+
 // Platform-specific includes for fallback functionality
 #ifdef _WIN32
 #   ifndef WIN32_LEAN_AND_MEAN
@@ -48,7 +51,6 @@
 #include "VxColor.h"
 #include "VxImageDescEx.h"
 #include "VxMath.h"
-#include "VxSharedLibrary.h"
 
 // ============================================================================
 // Keyboard Functions
@@ -756,92 +758,23 @@ XBOOL VxRemoveDirectory(const char *path) {
 #endif
 }
 
-static XString VxJoinPathString(const char *dir, const char *file);
-
-// Helper function to recursively delete directory
-static XBOOL VxDeleteDirectoryRecursive(const char *path) {
-    if (!path || !*path)
-        return FALSE;
-
-    // Use SDL_EnumerateDirectory for cross-platform directory iteration
-    // For SDL3, we'll use the glob pattern approach or fall back to platform-specific
-#ifdef _WIN32
-    // Windows implementation using Shell API
-    VxSharedLibrary lib;
-    if (lib.Load("Shell32.dll")) {
-        typedef int (__stdcall *LPFSHPROC)(void *);
-        LPFSHPROC mySHFileOperation = (LPFSHPROC)lib.GetFunctionPtr("SHFileOperationA");
-        if (mySHFileOperation) {
-            // Create double-null terminated string
-            const size_t pathLength = strlen(path);
-            char *pathBuffer = new char[pathLength + 2];
-            memcpy(pathBuffer, path, pathLength);
-            pathBuffer[pathLength] = '\0';
-            pathBuffer[pathLength + 1] = '\0';
-            
-            // SHFILEOPSTRUCT
-            struct {
-                void *hwnd;
-                unsigned int wFunc;
-                const char *pFrom;
-                const char *pTo;
-                unsigned short fFlags;
-                int fAnyOperationsAborted;
-                void *hNameMappings;
-                const char *lpszProgressTitle;
-            } fileOp = {0};
-            
-            fileOp.pFrom = pathBuffer;
-            fileOp.wFunc = 0x0003; // FO_DELETE
-            fileOp.fFlags = 0x0614; // FOF_NO_UI
-            
-            int ret = mySHFileOperation(&fileOp) == 0;
-            delete[] pathBuffer;
-            lib.ReleaseLibrary();
-            return ret;
-        }
-        lib.ReleaseLibrary();
-    }
-    return FALSE;
-#else
-    // POSIX implementation
-    DIR *dir = opendir(path);
-    if (!dir)
-        return FALSE;
-
-    struct dirent *entry;
-    while ((entry = readdir(dir)) != NULL) {
-        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
-            continue;
-
-        XString fullpath = VxJoinPathString(path, entry->d_name);
-
-        struct stat st;
-        if (stat(fullpath.CStr(), &st) == 0) {
-            if (S_ISDIR(st.st_mode)) {
-                VxDeleteDirectoryRecursive(fullpath.CStr());
-            } else {
-                unlink(fullpath.CStr());
-            }
-        }
-    }
-
-    closedir(dir);
-    return rmdir(path) == 0;
-#endif
-}
-
 XBOOL VxDeleteDirectory(const char *path) {
     if (!path || !*path)
         return FALSE;
 #ifdef _WIN32
-    XString normalized(path);
-    for (char *p = normalized.Str(); *p; p = (char *)VxNextPathCharacter(p))
-        if (*p == '/') *p = '\\';
-    return VxDeleteDirectoryRecursive(normalized.CStr());
+    XArray<wchar_t> native;
+    if (!VxPathToWide(path, GetACP(), native))
+        return FALSE;
+    const std::filesystem::path directory(native.Begin());
 #else
-    return VxDeleteDirectoryRecursive(path);
+    const std::filesystem::path directory(path);
 #endif
+    // A link in the tree is removed itself; what it leads to stays.
+    std::error_code error;
+    if (!std::filesystem::is_directory(std::filesystem::symlink_status(directory, error)))
+        return FALSE;
+    std::filesystem::remove_all(directory, error);
+    return !error;
 }
 
 XBOOL VxFileExists(const char *path) {

@@ -150,6 +150,41 @@ TEST_F(VxWindowFunctionsTest, FilesystemOperations) {
     EXPECT_TRUE(std::filesystem::exists(treePath.parent_path()));
 }
 
+TEST_F(VxWindowFunctionsTest, DeleteDirectoryRemovesTheWholeTree) {
+    const std::filesystem::path root = m_tempDir / "Tree";
+    std::filesystem::create_directories(root / "a" / "b");
+    std::filesystem::create_directories(root / "empty");
+    CreateTempFile("Tree/file.txt", "content");
+    CreateTempFile("Tree/a/b/read-only.txt", "content");
+    std::filesystem::permissions(root / "a" / "b" / "read-only.txt", std::filesystem::perms::owner_read);
+
+    EXPECT_TRUE(VxDeleteDirectory(XPathText(root).CStr()));
+    EXPECT_FALSE(std::filesystem::exists(root));
+}
+
+TEST_F(VxWindowFunctionsTest, DeleteDirectoryTakesOnlyDirectories) {
+    CreateTempFile("file.txt", "content");
+    EXPECT_FALSE(VxDeleteDirectory(XPathText(m_tempDir / "file.txt").CStr()));
+    EXPECT_TRUE(std::filesystem::exists(m_tempDir / "file.txt"));
+    EXPECT_FALSE(VxDeleteDirectory(XPathText(m_tempDir / "missing").CStr()));
+    EXPECT_FALSE(VxDeleteDirectory(""));
+    EXPECT_FALSE(VxDeleteDirectory(nullptr));
+}
+
+TEST_F(VxWindowFunctionsTest, DeleteDirectoryLeavesWhatALinkLeadsTo) {
+    std::filesystem::create_directories(m_tempDir / "Kept");
+    std::filesystem::create_directories(m_tempDir / "Tree");
+    CreateTempFile("Kept/file.txt", "content");
+    std::error_code error;
+    std::filesystem::create_directory_symlink(m_tempDir / "Kept", m_tempDir / "Tree" / "link", error);
+    if (error)
+        GTEST_SKIP() << "This user may not create symbolic links";
+
+    EXPECT_TRUE(VxDeleteDirectory(XPathText(m_tempDir / "Tree").CStr()));
+    EXPECT_FALSE(std::filesystem::exists(m_tempDir / "Tree"));
+    EXPECT_TRUE(std::filesystem::exists(m_tempDir / "Kept" / "file.txt"));
+}
+
 TEST_F(VxWindowFunctionsTest, CreateFileTreeFailsWhenIntermediateComponentIsAFile) {
     const std::filesystem::path blocker = m_tempDir / "blocker";
     CreateTempFile("blocker", "content");
