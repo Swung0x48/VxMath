@@ -3,7 +3,7 @@
 
 #include "VxMathDefines.h"
 #include "XUtil.h"
-#include "XDeterministicSort.h"
+#include "XSort.h"
 
 #if VX_HAS_CXX11
 #include <initializer_list>
@@ -390,10 +390,9 @@ public:
         return (*(T *) elem1 > *(T *) elem2) ? 1 : ((*(T *) elem1 < *(T *) elem2) ? -1 : 0);
     }
 
-    /// @brief Sorts the array with XDeterministicQSort (the C runtime's `qsort`
-    /// orders equal keys differently on every platform).
+    /// @brief Sorts the array with XSort().
     void Sort(VxSortFunc compare = XCompare) {
-        if (Size() > 1) XDeterministicQSort(m_Begin, Size(), sizeof(T), compare);
+        if (Size() > 1) XSort(m_Begin, Size(), sizeof(T), compare);
     }
 
     /// @brief Sorts the array using bubble sort.
