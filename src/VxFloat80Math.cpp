@@ -51,8 +51,8 @@ const VxVector Normalize(const VxVector &input) {
     return axis;
 }
 void Vx3DMultiplyMatrix(VxMatrix &result, const VxMatrix &a, const VxMatrix &b) {
-    VxMatrix out;
     if (&result == &a || &result == &b) {
+        VxMatrix out;
         const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
         // The original alias branch uses x87 and a different summation order.
         for (int r = 0; r < 4; ++r)
@@ -72,19 +72,27 @@ void Vx3DMultiplyMatrix(VxMatrix &result, const VxMatrix &a, const VxMatrix &b) 
                 out[r][c] = x87_to_f32(math, sum);
             }
         out[0][3] = out[1][3] = out[2][3] = 0;
+        out[3][3] = 1;
+        result = out;
     } else {
         // The original evaluates the fourth column too and replaces only [3][3].
 #if defined(VX_SIMD_SSE)
         const __m128 a0 = _mm_loadu_ps(a[0]), a1 = _mm_loadu_ps(a[1]);
         const __m128 a2 = _mm_loadu_ps(a[2]), a3 = _mm_loadu_ps(a[3]);
+        __m128 rows[4];
         for (int r = 0; r < 4; ++r) {
             const __m128 x = _mm_mul_ps(a0, _mm_set1_ps(b[r][0]));
             const __m128 y = _mm_mul_ps(a1, _mm_set1_ps(b[r][1]));
             const __m128 z = _mm_mul_ps(a2, _mm_set1_ps(b[r][2]));
             const __m128 xy = _mm_add_ps(x, y);
-            _mm_storeu_ps(&out[r].x, r == 3 ? _mm_add_ps(_mm_add_ps(z, a3), xy) : _mm_add_ps(xy, z));
+            rows[r] = r == 3 ? _mm_add_ps(_mm_add_ps(z, a3), xy) : _mm_add_ps(xy, z);
         }
+        // [3][3] is set in the register: a row stored whole, patched and read back whole at once stalls the processor.
+        rows[3] = _mm_shuffle_ps(rows[3], _mm_unpackhi_ps(rows[3], _mm_set1_ps(1.0f)), _MM_SHUFFLE(1, 0, 1, 0));
+        for (int r = 0; r < 4; ++r)
+            _mm_storeu_ps(&result[r].x, rows[r]);
 #else
+        VxMatrix out;
         for (int r = 0; r < 4; ++r)
             for (int c = 0; c < 4; ++c) {
                 // The operand order selects the NaN that the original returns.
@@ -94,10 +102,10 @@ void Vx3DMultiplyMatrix(VxMatrix &result, const VxMatrix &a, const VxMatrix &b) 
                 const float xy = r == 2 ? VxFloat32Add(y, x) : VxFloat32Add(x, y);
                 out[r][c] = r == 3 ? VxFloat32Add(VxFloat32Add(z, a[3][c]), xy) : VxFloat32Add(xy, z);
             }
+        out[3][3] = 1;
+        result = out;
 #endif
     }
-    out[3][3] = 1;
-    result = out;
 }
 
 void Vx3DRotateVector(VxVector *out, const VxMatrix &m, const VxVector *in) {
