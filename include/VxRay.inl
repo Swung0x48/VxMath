@@ -53,12 +53,9 @@ inline VxRay::VxRay(const VxVector &start, const VxVector &dir, int *dummy) : m_
 }
 
 inline void VxRay::Transform(VxRay &dest, const VxMatrix &mat) {
-#if defined(VX_SIMD_SSE)
-    VxSIMDRayTransform(&dest, this, &mat);
-#else
+    // The sums are those of the two functions, as in the original.
     Vx3DMultiplyMatrixVector(&dest.m_Origin, mat, &m_Origin);
     Vx3DRotateVector(&dest.m_Direction, mat, &m_Direction);
-#endif
 }
 
 inline void VxRay::Interpolate(VxVector &p, float t) const {

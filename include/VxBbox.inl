@@ -328,9 +328,6 @@ inline bool VxBbox::operator==(const VxBbox &iBox) const {
 }
 
 inline void VxBbox::TransformTo(VxVector *pts, const VxMatrix &Mat) const {
-#if defined(VX_SIMD_SSE)
-    VxSIMDBboxTransformTo(this, pts, &Mat);
-#else
     Vx3DMultiplyMatrixVector(&pts[0], Mat, &Min);
     const float sizeX=Max.x-Min.x, sizeY=Max.y-Min.y, sizeZ=Max.z-Min.z;
     const VxVector xVec(sizeX*Mat[0][0], sizeX*Mat[0][1], sizeX*Mat[0][2]);
@@ -343,7 +340,6 @@ inline void VxBbox::TransformTo(VxVector *pts, const VxMatrix &Mat) const {
     pts[5] = pts[4] + zVec;
     pts[6] = pts[4] + yVec;
     pts[7] = pts[6] + zVec;
-#endif
 }
 
 inline void VxBbox::TransformFrom(const VxBbox &sbox, const VxMatrix &Mat) {
