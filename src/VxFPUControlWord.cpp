@@ -1,6 +1,9 @@
 #include "VxFPUControlWord.h"
 
-#if defined(_MSC_VER) && defined(_M_X64) && !defined(__clang__)
+#if defined(VX_HOST_FPU_CONTROL_WORD)
+// The program that links the library defines the getter and the two setters.
+
+#elif defined(_MSC_VER) && defined(_M_X64) && !defined(__clang__)
 // MSVC x64 uses the matching leaf procedures in VxFPUControlWordWin64.asm.
 #if defined(VX_API)
 #pragma comment(linker, "/EXPORT:?VxGetFPUControlWord@@YAGXZ")

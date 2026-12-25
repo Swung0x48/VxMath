@@ -54,6 +54,8 @@ For Ninja and other single-configuration generators, add `-DCMAKE_BUILD_TYPE=Rel
 - `VXMATH_BUILD_PERF`
 - `VXMATH_ENABLE_PERF_GATES`
 - `VXMATH_ENABLE_SIMD`
+- `VXMATH_HOST_FPU_CONTROL_WORD`: the program defines `VxGetFPUControlWord`,
+  `VxSetFPUControlWord` and `VxSetBaseFPUControlWord`; for a static library
 - `VXMATH_INSTALL`
 
 ## Versioning
