@@ -89,6 +89,11 @@ function(vx_add_test TEST_NAME)
         )
     endif ()
 
+    # Some tests compile sources of the library, which include libx87's headers.
+    if (TARGET libx87::x87)
+        target_link_libraries(${TEST_NAME} PRIVATE libx87::x87)
+    endif ()
+
     # Register with CTest
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
 endfunction()
