@@ -67,6 +67,7 @@ option(VXMATH_BUILD_PERF "Build VxMath performance tools" OFF)
 option(VXMATH_ENABLE_PERF_GATES "Enable VxMath performance gate tests" OFF)
 option(VXMATH_BUILD_SHARED "Build shared library" ON)
 option(VXMATH_BUILD_STATIC "Build static library" OFF)
+option(VXMATH_HOST_FPU_CONTROL_WORD "The program defines VxGetFPUControlWord and the two setters; static library only" OFF)
 option(VXMATH_INSTALL "Generate install target" ${VXMATH_IS_TOP_LEVEL})
 
 # Bitmap allocation-failure tests replace the implementation's operator new[].
@@ -74,6 +75,10 @@ option(VXMATH_INSTALL "Generate install target" ${VXMATH_IS_TOP_LEVEL})
 if (VXMATH_BUILD_TESTS AND NOT VXMATH_BUILD_STATIC)
     message(STATUS "[VxMath] Enabling VxMathStatic for bitmap allocation tests")
     set(VXMATH_BUILD_STATIC ON CACHE BOOL "Build static library" FORCE)
+endif ()
+
+if (VXMATH_HOST_FPU_CONTROL_WORD AND VXMATH_BUILD_SHARED)
+    message(FATAL_ERROR "VXMATH_HOST_FPU_CONTROL_WORD needs VXMATH_BUILD_SHARED=OFF")
 endif ()
 
 # =============================================================================
