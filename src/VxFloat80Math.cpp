@@ -2,6 +2,7 @@
 #include "VxFPUControlWord.h"
 #include "VxSIMD.h"
 
+#include <libx87/cert.h>
 #include <libx87/x87.h>
 
 #if !defined(VX_SIMD_SSE)
@@ -139,8 +140,83 @@ void Vx3DMultiplyMatrixVector(VxVector *out, const VxMatrix &m, const VxVector *
 #endif
 }
 
+// Both take exact values, such as the binary64 product of two binary32 ones.
+static x87_cert_dd_t VxCertifiedSum(double first, double second) {
+    const x87_cert_pair_t sum = x87_cert_two_sum(first, second);
+    return x87_cert_dd_make(sum.hi, sum.lo, x87_cert_rounding(sum.hi, sum.lo, 0.0));
+}
+static x87_cert_dd_t VxCertifiedDifference(double first, double second) {
+    return VxCertifiedSum(first, -second);
+}
+
+// Vx3DInverseMatrix at 64 bits and to nearest, in binary64 pairs with a bound on their distance from the x87's values.
+// False when a stored value is not certain; the result is then as it was, as it is for a singular matrix.
+static bool VxInverseCertified(VxMatrix &result, const VxMatrix &m) {
+    bool certain = true;
+    for (int r = 0; r < 4; ++r)
+        for (int c = 0; c < 3; ++c)
+            certain &= x87_cert_input_safe_f32(m[r][c]);
+    const auto store = [&certain](const x87_cert_dd_t &value) {
+        float stored = 0.0f;
+        certain &= x87_cert_dd_to_float(value, &stored);
+        return stored;
+    };
+    const auto product = [](float first, float second) { return double(first) * second; };
+
+    const double firstPair = product(m[1][1], m[2][2]), lastPair = product(m[1][2], m[2][1]);
+    const float firstSaved = store(x87_cert_dd_exact(firstPair)), lastSaved = store(x87_cert_dd_exact(lastPair));
+    const x87_cert_dd_t terms[] = {
+        x87_cert_dd_exact(store(x87_cert_dd_mul_f64(firstPair, m[0][0]))),
+        x87_cert_dd_mul_f64(product(m[1][2], m[2][0]), m[0][1]),
+        x87_cert_dd_mul_f64(product(m[0][2], m[1][0]), m[2][1]),
+        x87_cert_dd_neg(x87_cert_dd_mul_f64(product(m[0][2], m[2][0]), m[1][1])),
+        x87_cert_dd_neg(x87_cert_dd_mul_f64(product(m[1][0], m[2][2]), m[0][1])),
+        x87_cert_dd_neg(x87_cert_dd_mul_f64(lastPair, m[0][0]))};
+    x87_cert_dd_t positive = x87_cert_dd_exact(0.0), negative = positive;
+    for (const x87_cert_dd_t &term : terms) {
+        x87_cert_dd_t &sum = term.hi < 0.0 ? negative : positive;
+        sum = x87_cert_dd_add(sum, term);
+    }
+    const x87_cert_dd_t determinant = x87_cert_dd_add(positive, negative);
+    if (certain && determinant.hi == 0.0 && determinant.lo == 0.0 && determinant.err == 0.0)
+        return true;
+    const float savedDeterminant = store(determinant);
+    // The x87 calls a matrix singular below 1e-15; the ones near it are left to the extended arithmetic.
+    if (!certain || !(fabs(savedDeterminant) > 1.0e-14 * (positive.hi - negative.hi)))
+        return false;
+    const x87_cert_dd_t reciprocal = x87_cert_dd_recip_f64(savedDeterminant);
+
+    VxMatrix out;
+    for (int r = 0; r < 3; ++r)
+        for (int c = 0; c < 3; ++c) {
+            const int i = (c + 1) % 3, j = (c + 2) % 3;
+            const int k = (r + 1) % 3, l = (r + 2) % 3;
+            const double first = r + c ? product(m[i][k], m[j][l]) : firstSaved;
+            const double second = r + c ? product(m[i][l], m[j][k]) : lastSaved;
+            // The original negates the odd ones after the subtraction, which gives a zero its sign.
+            out[r][c] = (r + c) & 1
+                ? store(x87_cert_dd_neg(x87_cert_dd_mul(VxCertifiedDifference(second, first), reciprocal)))
+                : store(x87_cert_dd_mul(VxCertifiedDifference(first, second), reciprocal));
+        }
+    for (int c = 0; c < 3; ++c) {
+        const double x = product(m[3][0], out[0][c]);
+        const double y = product(m[3][1], out[1][c]);
+        const double z = product(m[3][2], out[2][c]);
+        out[3][c] = store(x87_cert_dd_neg(c == 2 ? x87_cert_dd_add_f64(VxCertifiedSum(z, y), x)
+                                                 : x87_cert_dd_add_f64(VxCertifiedSum(y, x), z)));
+    }
+    if (!certain)
+        return false;
+    out[0][3] = out[1][3] = out[2][3] = 0;
+    out[3][3] = 1;
+    result = out;
+    return true;
+}
+
 void Vx3DInverseMatrix(VxMatrix &result, const VxMatrix &source) {
     const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
+    if (math.fast_64rn && VxInverseCertified(result, source))
+        return;
     const VxMatrix m = source;
     const x87_float80_t zero = x87_from_f32(0.0f);
     const x87_float80_t firstPair = VxExtendedProduct(math, m[1][1], m[2][2]);
