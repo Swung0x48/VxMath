@@ -130,9 +130,7 @@ void Vx3DRotateVector(VxVector *out, const VxMatrix &m, const VxVector *in) {
     const __m128 x = _mm_mul_ps(_mm_loadu_ps(m[0]), _mm_set1_ps(in->x));
     const __m128 y = _mm_mul_ps(_mm_loadu_ps(m[1]), _mm_set1_ps(in->y));
     const __m128 z = _mm_mul_ps(_mm_loadu_ps(m[2]), _mm_set1_ps(in->z));
-    float values[4];
-    _mm_storeu_ps(values, _mm_add_ps(_mm_add_ps(x, y), z));
-    out->Set(values[0], values[1], values[2]);
+    VxSIMDStoreFloat3(&out->x, _mm_add_ps(_mm_add_ps(x, y), z));
 #else
     VxVector result;
     for (int c = 0; c < 3; ++c) {
@@ -149,9 +147,7 @@ void Vx3DMultiplyMatrixVector(VxVector *out, const VxMatrix &m, const VxVector *
     const __m128 x = _mm_mul_ps(_mm_loadu_ps(m[0]), _mm_set1_ps(in->x));
     const __m128 y = _mm_mul_ps(_mm_loadu_ps(m[1]), _mm_set1_ps(in->y));
     const __m128 z = _mm_mul_ps(_mm_loadu_ps(m[2]), _mm_set1_ps(in->z));
-    float values[4];
-    _mm_storeu_ps(values, _mm_add_ps(_mm_add_ps(_mm_add_ps(x, y), z), _mm_loadu_ps(m[3])));
-    out->Set(values[0], values[1], values[2]);
+    VxSIMDStoreFloat3(&out->x, _mm_add_ps(_mm_add_ps(_mm_add_ps(x, y), z), _mm_loadu_ps(m[3])));
 #else
     VxVector result;
     for (int c = 0; c < 3; ++c) {
