@@ -294,6 +294,15 @@ inline const VxVector Normalize(const VxVector *vect);
  */
 VX_EXPORT const VxVector Normalize(const VxVector &v, float length);
 
+/// Store the squared length as a float and the square root as a double.
+VX_EXPORT float Vx3DVectorLength(const VxVector &v);
+
+/// Store the reciprocal length and unit vector components before applying the signed scale.
+VX_EXPORT VxVector Vx3DNormalizeVector(const VxVector &v, float scale);
+
+/// Round each component after subtracting the two products.
+VX_EXPORT VxVector Vx3DCrossProduct(const VxVector &a, const VxVector &b);
+
 /**
  * @brief Calculates the dot product of two vectors.
  * @param v1 The first vector.

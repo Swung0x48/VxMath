@@ -1,6 +1,32 @@
 #include "VxVector.h"
 
 #if !VXMATH_ENABLE_X87_EMULATION
+static double VxVectorLength(const VxVector &v) {
+    const double x = v.x, y = v.y, z = v.z;
+    const float square = static_cast<float>((x * x + y * y) + z * z);
+    return sqrt(double(square));
+}
+
+float Vx3DVectorLength(const VxVector &v) {
+    return static_cast<float>(VxVectorLength(v));
+}
+
+VxVector Vx3DNormalizeVector(const VxVector &v, float scale) {
+    const float inverse = static_cast<float>(1.0 / VxVectorLength(v));
+    const VxVector unit(v.x * inverse, v.y * inverse, v.z * inverse);
+    return VxVector(unit.x * scale, unit.y * scale, unit.z * scale);
+}
+
+static float VxProductDifference(float a, float b, float c, float d) {
+    return static_cast<float>(double(a) * b - double(c) * d);
+}
+
+VxVector Vx3DCrossProduct(const VxVector &a, const VxVector &b) {
+    return VxVector(VxProductDifference(a.y, b.z, a.z, b.y),
+                    VxProductDifference(a.z, b.x, a.x, b.z),
+                    VxProductDifference(a.x, b.y, a.y, b.x));
+}
+
 float Magnitude(const VxVector &v) { return v.Magnitude(); }
 
 const VxVector Normalize(const VxVector &v) {

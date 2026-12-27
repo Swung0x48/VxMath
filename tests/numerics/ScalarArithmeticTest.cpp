@@ -160,3 +160,31 @@ TEST_F(ScalarArithmeticTest, NormalizationPreservesZeroOverflowAndUnderflowResul
     EXPECT_EQ(0, tiny.z);
 #endif
 }
+
+TEST_F(ScalarArithmeticTest, CrossProductSubtractsBeforeStoringComponents) {
+    const VxVector a(4097, 4096, 0);
+    const VxVector b(4098, 4097, 0);
+    // Both products round to 16785408 in binary32.
+    const VxVector normal = Vx3DCrossProduct(a, b);
+    EXPECT_EQ(0.0f, normal.x);
+    EXPECT_EQ(0.0f, normal.y);
+    EXPECT_EQ(1.0f, normal.z);
+    EXPECT_EQ(-1.0f, Vx3DCrossProduct(b, a).z);
+}
+
+TEST_F(ScalarArithmeticTest, VectorLengthStoresTheSquaredLengthBeforeTakingTheRoot) {
+    const VxVector axis(1.0f, 0.0004f, 0.0f);
+    EXPECT_EQ(1.0f, Vx3DVectorLength(axis));
+    EXPECT_EQ(0.0f, Vx3DVectorLength(VxVector(0, 0, 0)));
+}
+
+TEST_F(ScalarArithmeticTest, NormalizationStoresTheReciprocalAndUnitVectorBeforeScaling) {
+    const VxVector axis(-12, 9, 0);
+    const VxVector scaled = Vx3DNormalizeVector(axis, 30);
+    EXPECT_EQ(-24.0000019073486328125f, scaled.x);
+    EXPECT_EQ(18.0f, scaled.y);
+    EXPECT_EQ(0.0f, scaled.z);
+    const VxVector reversed = Vx3DNormalizeVector(axis, -30);
+    EXPECT_EQ(-scaled.x, reversed.x);
+    EXPECT_EQ(-scaled.y, reversed.y);
+}

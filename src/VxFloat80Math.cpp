@@ -42,31 +42,73 @@ static bool VxSquareLengthCertified(const VxVector &axis, float &square) {
     const double sum = double(axis.x) * axis.x + double(axis.y) * axis.y + double(axis.z) * axis.z;
     return x87_cert_to_float(sum, 4 * X87_CERT_U53_GUARD * sum, &square);
 }
-float Magnitude(const VxVector &axis) {
+
+static float VxVectorLength(const VxVector &axis, bool storeRoot) {
     const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
     float square;
     if (math.fast_64rn && VxSquareLengthCertified(axis, square))
-        return sqrtf(square); // a root of 24 bits rounded to 64 bits first is the same
-    return x87_to_f32(math, VxExtendedLength(math, axis));
+        return sqrtf(square);
+    const x87_float80_t root = VxExtendedLength(math, axis);
+    return x87_to_f32(math, storeRoot ? x87_round_f64(math, root) : root);
 }
-const VxVector Normalize(const VxVector &input) {
-    VxVector axis = input;
-    const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
+
+float Magnitude(const VxVector &axis) {
+    return VxVectorLength(axis, false);
+}
+
+float Vx3DVectorLength(const VxVector &axis) {
+    return VxVectorLength(axis, true);
+}
+
+static VxVector VxScaleVector(x87_ctx_t math, const VxVector &v, float scale) {
+    if (math.fast_64rn && x87_cert_round_nearest() && x87_cert_input_safe_f32(scale) &&
+        x87_cert_input_safe_f32(v.x) && x87_cert_input_safe_f32(v.y) && x87_cert_input_safe_f32(v.z))
+        return VxVector(v.x * scale, v.y * scale, v.z * scale);
+    return VxVector(x87_to_f32(math, VxExtendedProduct(math, v.x, scale)),
+                    x87_to_f32(math, VxExtendedProduct(math, v.y, scale)),
+                    x87_to_f32(math, VxExtendedProduct(math, v.z, scale)));
+}
+
+static VxVector VxUnitVector(x87_ctx_t math, const VxVector &axis, bool storeRoot) {
     float square, scale;
     if (math.fast_64rn && VxSquareLengthCertified(axis, square) && square > 0) {
         const double quotient = 1.0 / sqrt(double(square));
-        if (x87_cert_to_float(quotient, 4 * X87_CERT_U53_GUARD * quotient, &scale)) {
-            axis.Set(axis.x * scale, axis.y * scale, axis.z * scale); // products of two floats are exact before the store
-            return axis;
-        }
+        if (x87_cert_to_float(quotient, 4 * X87_CERT_U53_GUARD * quotient, &scale))
+            return VxScaleVector(math, axis, scale);
     }
-    const x87_float80_t length = VxExtendedLength(math, axis);
+    const x87_float80_t root = VxExtendedLength(math, axis);
+    const x87_float80_t length = storeRoot ? x87_round_f64(math, root) : root;
     const float inverse = x87_to_f32(math, x87_div(math, x87_from_f32(1.0f), length));
-    axis.Set(x87_to_f32(math, VxExtendedProduct(math, axis.x, inverse)),
-             x87_to_f32(math, VxExtendedProduct(math, axis.y, inverse)),
-             x87_to_f32(math, VxExtendedProduct(math, axis.z, inverse)));
-    return axis;
+    return VxScaleVector(math, axis, inverse);
 }
+
+const VxVector Normalize(const VxVector &input) {
+    return VxUnitVector(x87_ctx_from_cw(VxGetFPUControlWord()), input, false);
+}
+
+VxVector Vx3DNormalizeVector(const VxVector &v, float scale) {
+    const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
+    return VxScaleVector(math, VxUnitVector(math, v, true), scale);
+}
+
+static float VxProductDifference(x87_ctx_t math, float a, float b, float c, float d) {
+    if (math.fast_64rn) {
+        // Each binary32 product is exact in binary64. Only the subtraction can round.
+        const double difference = double(a) * b - double(c) * d;
+        float result;
+        if (x87_cert_to_float(difference, 2 * X87_CERT_U53_GUARD * fabs(difference), &result))
+            return result;
+    }
+    return x87_to_f32(math, x87_sub(math, VxExtendedProduct(math, a, b), VxExtendedProduct(math, c, d)));
+}
+
+VxVector Vx3DCrossProduct(const VxVector &a, const VxVector &b) {
+    const x87_ctx_t math = x87_ctx_from_cw(VxGetFPUControlWord());
+    return VxVector(VxProductDifference(math, a.y, b.z, a.z, b.y),
+                    VxProductDifference(math, a.z, b.x, a.x, b.z),
+                    VxProductDifference(math, a.x, b.y, a.y, b.x));
+}
+
 void Vx3DMultiplyMatrix(VxMatrix &result, const VxMatrix &a, const VxMatrix &b) {
     if (&result == &a || &result == &b) {
         VxMatrix out;
