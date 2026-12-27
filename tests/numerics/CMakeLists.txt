@@ -53,7 +53,7 @@ FetchContent_MakeAvailable(googletest)
 
 foreach(variant "" Scalar)
     add_executable(Float80Arithmetic${variant}Test Float80ArithmeticTest.cpp)
-    target_link_libraries(Float80Arithmetic${variant}Test PRIVATE VxMathNumerics${variant} gtest_main)
+    target_link_libraries(Float80Arithmetic${variant}Test PRIVATE VxMathNumerics${variant} libx87::x87 gtest_main)
     vx_enable_float80_ipo(Float80Arithmetic${variant}Test)
     add_test(NAME Float80Arithmetic${variant}Test COMMAND Float80Arithmetic${variant}Test)
 
