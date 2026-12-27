@@ -1,6 +1,9 @@
 #include "VxParameterMath.h"
 #include "VxFloat80.h"
 
+#include <libx87/cert.h>
+
+#include <cfloat>
 #include <cmath>
 #include <cstring>
 
@@ -38,14 +41,32 @@ float arithmeticResult(float result, float reg, float mem) {
     }
     return fromBits(std::isnan(mem) ? m | 0x00400000u : 0xffc00000u);
 }
+
+// A binary32 sum or difference has no second rounding on store. Keep subnormal
+// inputs and results in software because the host may flush them to zero.
+bool CanAddFloats(float a, float b) {
+    const uint32_t x = bits(a) & 0x7fffffffu;
+    const uint32_t y = bits(b) & 0x7fffffffu;
+    return FLT_EVAL_METHOD == 0 && x87_cert_round_nearest() &&
+           (x == 0 || x >= 0x00800000u) && (y == 0 || y >= 0x00800000u) &&
+           x < 0x7f800000u && y < 0x7f800000u;
+}
 } // namespace
 
 namespace VxParameterMath {
 float Add(float a, float b) {
+    if (CanAddFloats(a, b)) {
+        const float sum = a + b;
+        if (std::fabs(sum) >= FLT_MIN) return sum;
+    }
     Arithmetic fp;
     return arithmeticResult(fp.store(VxFloat80Add(fp.context, fp.load(a), fp.load(b))), b, a);
 }
 float Subtract(float a, float b) {
+    if (CanAddFloats(a, b)) {
+        const float difference = a - b;
+        if (std::fabs(difference) >= FLT_MIN) return difference;
+    }
     Arithmetic fp;
     return arithmeticResult(fp.store(VxFloat80Subtract(fp.context, fp.load(a), fp.load(b))), a, b);
 }
