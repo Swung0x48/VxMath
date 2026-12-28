@@ -797,6 +797,28 @@ TEST_F(VxMatrixUtilityTest, Vx3DMatrixFromRotation) {
     EXPECT_NEAR(rotated_y.x, 0.0f, ACCUMULATION_TOL);
 }
 
+TEST_F(VxMatrixUtilityTest, RotationWithAxisEstimatePreservesNormalization) {
+    const VxVector axes[] = {VxVector(0.0f, 1.0f, 0.0f), VxVector(0.5f, 0.5f, 0.707f)};
+    const float scales[] = {0.999755859375f, 1.000244140625f};
+    const float angles[] = {0.0f, 0.06f, -1.25f};
+    for (int i = 0; i < 2; ++i) {
+        for (float angle : angles) {
+            VxMatrix actual, expected;
+            Vx3DMatrixFromRotationWithAxisEstimate(actual, axes[i], angle, scales[i]);
+#if VXMATH_ENABLE_X87_EMULATION
+            VxVector axis = axes[i];
+            axis *= scales[i];
+            vx_x87_matrix_from_rotation(&expected[0][0], &axis.x, angle);
+#else
+            Vx3DMatrixFromRotation(expected, axes[i], angle);
+#endif
+            for (int row = 0; row < 4; ++row)
+                for (int col = 0; col < 4; ++col)
+                    EXPECT_EQ(expected[row][col], actual[row][col]);
+        }
+    }
+}
+
 TEST_F(VxMatrixUtilityTest, Vx3DMatrixFromRotationAndOrigin) {
     VxVector axis(0.0f, 0.0f, 1.0f); // Z-axis
     VxVector origin(1.0f, 1.0f, 0.0f);

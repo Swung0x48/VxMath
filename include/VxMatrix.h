@@ -146,6 +146,11 @@ inline float Vx3DMatrixDeterminant(const VxMatrix &Mat);
  */
 inline void Vx3DMatrixFromRotation(VxMatrix &ResultMat, const VxVector &Vector, float Angle);
 
+/// Use the original processor's reciprocal length estimate for x87 rotation.
+/// Native builds normalize the axis directly, as in Vx3DMatrixFromRotation.
+inline void Vx3DMatrixFromRotationWithAxisEstimate(VxMatrix &ResultMat, const VxVector &Axis,
+                                                   float Angle, float InverseLength);
+
 /**
  * @brief Creates a transformation matrix that rotates around a specific origin point.
  * @param ResultMat The resulting transformation matrix.
