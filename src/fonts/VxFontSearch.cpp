@@ -536,14 +536,19 @@ void VxGetFontDirectories(XClassArray<XString> &directories)
 {
     directories.Clear();
 #ifdef __ANDROID__
-    if (const char *root = SDL_GetAndroidInternalStoragePath())
+    if (const char *root = SDL_GetAndroidJNIEnv() ? SDL_GetAndroidInternalStoragePath() : nullptr)
     {
         XString fonts(root);
         fonts << "/Fonts";
         AddDirectory(directories, fonts);
     }
 #endif
+#ifdef __ANDROID__
+    char directory[PATH_MAX];
+    const char *base = VxGetApplicationBasePath(directory, sizeof(directory)) ? directory : nullptr;
+#else
     const char *base = SDL_GetBasePath();
+#endif
     if (base && *base)
     {
         XString bundled(base);

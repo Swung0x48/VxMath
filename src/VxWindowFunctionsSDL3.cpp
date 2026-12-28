@@ -720,9 +720,12 @@ XBOOL VxMoveWindow(WIN_HANDLE Win, int x, int y, int Width, int Height, XBOOL Re
 
 XString VxGetTempPath() {
 #if defined(__ANDROID__)
-    const char *cache = SDL_GetAndroidCachePath();
-    return cache ? cache : "";
-#elif defined(_WIN32)
+    if (SDL_GetAndroidJNIEnv()) {
+        const char *cache = SDL_GetAndroidCachePath();
+        return cache ? cache : "";
+    }
+#endif
+#if defined(_WIN32)
     DWORD length = GetTempPathA(0, NULL);
     if (!length || length >= INT_MAX)
         return "";
@@ -862,6 +865,7 @@ static XBOOL VxDirectoryTreePath(const char *path, XString &directory) {
     // Use the same storage root as SDL_EnumerateDirectory and SDL_RemovePath.
     if (*path != '/') {
 #ifdef SDL_PLATFORM_ANDROID
+        if (!SDL_GetAndroidJNIEnv()) return FALSE;
         const char *base = SDL_GetAndroidInternalStoragePath();
         if (!base || !*base)
             return FALSE;
@@ -1149,6 +1153,19 @@ XString VxGetCurrentDirectory() {
 XBOOL VxGetApplicationBasePath(char *path, size_t pathSize) {
     if (!path || pathSize == 0)
         return FALSE;
+#ifdef __ANDROID__
+    if (!SDL_GetAndroidJNIEnv()) {
+        char file[PATH_MAX];
+        if (!realpath("/proc/self/exe", file)) return FALSE;
+        const char *slash = strrchr(file, '/');
+        if (!slash) return FALSE;
+        const size_t length = slash - file + 1;
+        if (length >= pathSize) return FALSE;
+        memcpy(path, file, length);
+        path[length] = 0;
+        return TRUE;
+    }
+#endif
     const char *basePath = SDL_GetBasePath();
 #ifdef _WIN32
     XArray<char> ansi;
@@ -1204,7 +1221,11 @@ XBOOL VxGetUserConfigPath(const char *appName, XString &path) {
         if (!VxMakeNativeConfigPath(base, "", name, native))
             return FALSE;
     } else {
+#ifdef __ANDROID__
+        char *prefPath = SDL_GetAndroidJNIEnv() ? SDL_GetPrefPath("", name) : NULL;
+#else
         char *prefPath = SDL_GetPrefPath("", name);
+#endif
         if (prefPath) {
             if (strlen(prefPath) > XString::MAX_LENGTH) {
                 SDL_free(prefPath);
@@ -1368,6 +1389,11 @@ XString VxGetModuleFileName(INSTANCE_HANDLE Handle) {
 #else
     if (Handle == NULL) {
         // Get current executable path
+#ifdef __ANDROID__
+        char path[PATH_MAX];
+        if (!SDL_GetAndroidJNIEnv())
+            return realpath("/proc/self/exe", path) ? path : "";
+#endif
         const char *basePath = SDL_GetBasePath();
         return basePath ? basePath : "";
     }
@@ -1376,6 +1402,9 @@ XString VxGetModuleFileName(INSTANCE_HANDLE Handle) {
     if (dladdr(Handle, &info) && info.dli_fname) {
         return info.dli_fname;
     }
+#ifdef __ANDROID__
+    if (!SDL_GetAndroidJNIEnv()) return "";
+#endif
     const char *basePath = SDL_GetBasePath();
     return basePath ? basePath : "";
 #endif
@@ -1759,7 +1788,7 @@ VX_OSINFO VxGetOs() {
         return VXOS_WINSEVEN;
     else if (strcmp(platform, "Mac OS X") == 0 || strcmp(platform, "macOS") == 0)
         return VXOS_MACOSX;
-    else if (strcmp(platform, "Linux") == 0)
+    else if (strcmp(platform, "Linux") == 0 || strcmp(platform, "Android") == 0)
         return VXOS_LINUXX86;
     
     return VXOS_UNKNOWN;

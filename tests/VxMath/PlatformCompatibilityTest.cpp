@@ -10,6 +10,25 @@
 #include <fstream>
 
 
+#ifdef __ANDROID__
+#include <SDL3/SDL_system.h>
+#include "VxMemoryMappedFile.h"
+
+TEST(AndroidPaths, CommandLineNeedsNoActivity) {
+    if (SDL_GetAndroidJNIEnv()) GTEST_SKIP();
+    EXPECT_EQ(VXOS_LINUXX86, VxGetOs());
+    EXPECT_GT(VxGetTempPath().Length(), 0);
+    char base[4096];
+    ASSERT_TRUE(VxGetApplicationBasePath(base, sizeof(base)));
+    XString file = VxGetModuleFileName(nullptr);
+    ASSERT_EQ(0, strncmp(file.CStr(), base, strlen(base)));
+    VxMemoryMappedFile executable(file.CStr());
+    EXPECT_TRUE(executable.IsValid());
+    VxMemoryMappedFile missing("missing-directory/no-such-file.cmo");
+    EXPECT_EQ(VxMMF_FileOpen, missing.GetErrorType());
+}
+#endif
+
 static constexpr size_t kLegacyWindowsPathLimit = 260;
 
 struct VxDirectoryTestContext {

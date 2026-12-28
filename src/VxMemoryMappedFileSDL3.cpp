@@ -11,6 +11,10 @@
 #include "VxPathEncoding.h"
 
 #include <SDL3/SDL_iostream.h>
+#ifdef __ANDROID__
+#include <SDL3/SDL_system.h>
+#include <stdio.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -33,6 +37,32 @@ VxMemoryMappedFile::VxMemoryMappedFile(const char *pszFileName) {
         return;
     }
     pszFileName = native.Begin();
+#endif
+#ifdef __ANDROID__
+    // SDL falls back to Java assets on a failed open. In a command-line
+    // process there is no asset manager, even for a relative path.
+    if (!SDL_GetAndroidJNIEnv()) {
+        FILE *file = fopen(pszFileName, "rb");
+        if (!file) {
+            m_errCode = VxMMF_FileOpen;
+            return;
+        }
+        long size = fseek(file, 0, SEEK_END) == 0 ? ftell(file) : -1;
+        if (size <= 0 || fseek(file, 0, SEEK_SET) != 0) {
+            m_errCode = VxMMF_FileMapping;
+        } else {
+            void *data = malloc(static_cast<size_t>(size));
+            if (data && fread(data, 1, size, file) == static_cast<size_t>(size)) {
+                m_pMemoryMappedFileBase = data;
+                m_cbFile = size;
+            } else {
+                free(data);
+                m_errCode = VxMMF_MapView;
+            }
+        }
+        fclose(file);
+        return;
+    }
 #endif
     SDL_IOStream *io = SDL_IOFromFile(pszFileName, "rb");
     if (!io) {
